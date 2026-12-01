@@ -1,0 +1,101 @@
+patient_id,full_name,cccd,dob,address,arrival_time,triage_level,department,status
+BN006331,Nguyễn Bảo Thịnh,077194748767,1994-10-02,439 Hai Bà Trưng - Quận Phú Nhuận - TP.HCM,1793788398,1,Cấp cứu,Đang đợi
+BN002607,Hồ Đức Long,082318111191,2018-12-26,121 Pasteur - Quận 1 - TP.HCM,1795971576,4,Cấp cứu,Đang đợi
+BN008178,Lê Thị Tân,077316221656,2016-09-18,834 Hoàng Diệu 2 - Quận 3 - TP.HCM,1795218611,5,Tim mạch,Đang khám
+BN003689,Nguyễn Văn Kiên,074219552430,2019-12-27,471 Điện Biên Phủ - Quận Gò Vấp - TP.HCM,1794103135,3,Nội tổng quát,Đã khám
+BN007132,Võ Minh Nhân,074167728482,1967-05-06,469 Điện Biên Phủ - Quận Phú Nhuận - TP.HCM,1794447786,3,Da liễu,Đã khám
+BN001345,Lê Quốc Ngọc,038046792993,1946-07-17,126 Hoàng Diệu 2 - Quận 5 - TP.HCM,1795142520,5,Nội tổng quát,Đã khám
+BN003115,Ngô Thu Phong,082201961909,2001-01-12,731 Xa lộ Hà Nội - TP. Thủ Đức - TP.HCM,1795856538,4,Cấp cứu,Đang đợi
+BN004538,Phạm Anh Hòa,082053164496,1953-01-16,227 Phạm Văn Đồng - Quận 3 - TP.HCM,1795413385,2,Tim mạch,Đang đợi
+BN003938,Ngô Hoàng Uyên,001217134986,2017-10-08,110 Võ Văn Ngân - TP. Thủ Đức - TP.HCM,1795687782,3,Cấp cứu,Đang đợi
+BN000829,Đinh Thảo Dũng,048098183405,1998-09-09,211 Nguyễn Thị Minh Khai - Quận 3 - TP.HCM,1795585129,5,Sản phụ khoa,Đang đợi
+BN000639,Lê Thanh Hạnh,001181097610,1981-08-21,87 Lê Văn Việt - Quận Bình Thạnh - TP.HCM,1795860311,5,Nhi,Đang đợi
+BN004831,Trần Đức Thắng,001055026207,1955-09-17,888 Lý Thường Kiệt - TP. Thủ Đức - TP.HCM,1794973188,1,Cấp cứu,Đang khám
+BN002635,Đỗ Đức Vinh,001321833990,2021-01-11,243 Hai Bà Trưng - Quận Bình Thạnh - TP.HCM,1795918072,4,Nhi,Đang khám
+BN007813,Ngô Thanh Trang,079181464829,1981-01-20,491 Hoàng Diệu 2 - Quận 1 - TP.HCM,1795341017,3,Nội tổng quát,Đã khám
+BN002569,Phạm Văn Vy,031068539843,1968-09-18,828 Điện Biên Phủ - Quận 1 - TP.HCM,1794706424,4,Răng Hàm Mặt,Đã khám
+BN009527,Phạm Thảo Quyên,038076770899,1976-09-28,10 Nguyễn Văn Linh - Quận 3 - TP.HCM,1793666840,3,Nhi,Đang đợi
+BN001629,Trương Thảo Hòa,077086008822,1986-07-20,677 Trần Hưng Đạo - Quận Gò Vấp - TP.HCM,1795637242,3,Tim mạch,Đã khám
+BN008718,Trương Hữu Khoa,077176983207,1976-09-05,195 Cách Mạng Tháng 8 - Quận Phú Nhuận - TP.HCM,1794187175,3,Răng Hàm Mặt,Đã khám
+BN006417,Đặng Anh Vinh,001322504152,2022-06-17,610 Phan Xích Long - Quận 3 - TP.HCM,1794108936,3,Cấp cứu,Đang khám
+BN001378,Bùi Tuấn Long,031084773636,1984-03-12,477 Võ Văn Ngân - Quận Tân Bình - TP.HCM,1794668246,5,Cấp cứu,Đang đợi
+BN006615,Nguyễn Anh Uyên,031314416960,2014-08-26,747 Xa lộ Hà Nội - Quận Gò Vấp - TP.HCM,1794984172,3,Sản phụ khoa,Đang đợi
+BN009218,Phan Ngọc Thịnh,077217009058,2017-01-12,442 Hai Bà Trưng - TP. Thủ Đức - TP.HCM,1794990211,4,Tim mạch,Đang đợi
+BN008364,Đỗ Văn Vy,038082006542,1982-07-20,23 Hoàng Diệu 2 - TP. Thủ Đức - TP.HCM,1793529847,5,Cấp cứu,Đang đợi
+BN006541,Phạm Hữu Trí,077170847516,1970-12-05,312 Lê Văn Việt - Quận 1 - TP.HCM,1795760585,2,Tim mạch,Đang đợi
+BN008602,Hồ Khánh Trung,077186629536,1986-04-05,688 Nam Kỳ Khởi Nghĩa - TP. Thủ Đức - TP.HCM,1793879859,4,Da liễu,Đã khám
+BN007939,Hoàng Đức Hùng,075158043927,1958-05-12,127 Pasteur - Quận Gò Vấp - TP.HCM,1795808422,4,Tim mạch,Đang đợi
+BN002878,Huỳnh Quốc An,038313002514,2013-09-12,756 Lý Thường Kiệt - Quận 3 - TP.HCM,1795860584,5,Tai Mũi Họng,Đang khám
+BN003795,Trương Tuấn Hiếu,075218257349,2018-09-16,711 Lê Lợi - Quận 1 - TP.HCM,1795203842,5,Sản phụ khoa,Đang khám
+BN002808,Lê Bảo Mai,001173492451,1973-07-16,228 Phạm Văn Đồng - TP. Thủ Đức - TP.HCM,1794738794,5,Da liễu,Đang đợi
+BN001346,Trương Thanh Mai,074189463780,1989-11-18,418 Nguyễn Thị Minh Khai - Quận 1 - TP.HCM,1793852456,5,Cấp cứu,Đã khám
+BN008282,Nguyễn Bảo Khanh,082158858257,1958-04-23,450 Võ Văn Ngân - Quận Tân Bình - TP.HCM,1795207162,3,Tai Mũi Họng,Đã khám
+BN004162,Đoàn Minh Trang,092062192490,1962-10-22,997 Pasteur - Quận 1 - TP.HCM,1793571483,5,Da liễu,Đã khám
+BN002304,Đinh Tuấn Tú,082192376767,1992-06-15,815 Nguyễn Huệ - Quận 1 - TP.HCM,1794505571,4,Nhi,Đã khám
+BN006406,Ngô Đức Lan,074218119356,2018-02-21,19 Xa lộ Hà Nội - Quận Tân Bình - TP.HCM,1794483614,2,Tai Mũi Họng,Đang khám
+BN004567,Bùi Hoàng Hà,048187848293,1987-05-24,811 Lê Lợi - Quận 7 - TP.HCM,1794677475,4,Nội tổng quát,Đã khám
+BN006020,Hồ Gia My,077207010033,2007-12-25,81 Phạm Văn Đồng - Quận Tân Bình - TP.HCM,1795934202,5,Sản phụ khoa,Đã khám
+BN000399,Bùi Văn Long,038155889519,1955-11-16,16 Cách Mạng Tháng 8 - TP. Thủ Đức - TP.HCM,1793971871,4,Cấp cứu,Đã khám
+BN004878,Phan Thanh An,082154853495,1954-01-07,979 Cách Mạng Tháng 8 - Quận Gò Vấp - TP.HCM,1794826286,2,Nhi,Đang đợi
+BN009571,Vũ Thị Thiện,082177894492,1977-12-05,993 Lê Lợi - Quận 3 - TP.HCM,1795082309,4,Nhi,Đang đợi
+BN001509,Võ Nhật Yến,038077984139,1977-02-12,252 Lê Văn Việt - Quận 10 - TP.HCM,1795707571,3,Răng Hàm Mặt,Đã khám
+BN007670,Phạm Văn Hạnh,092195443332,1995-01-24,990 Lê Lợi - Quận 1 - TP.HCM,1793728881,3,Cấp cứu,Đang đợi
+BN008556,Trần Quốc Hà,077212358858,2012-09-09,965 Nguyễn Huệ - TP. Thủ Đức - TP.HCM,1794484608,4,Nhi,Đang khám
+BN006033,Trương Thảo Thiện,031215632306,2015-11-06,565 Võ Văn Ngân - Quận 7 - TP.HCM,1795703612,3,Da liễu,Đang đợi
+BN005310,Trương Hoàng Nhung,001206373596,2006-03-06,106 Nam Kỳ Khởi Nghĩa - TP. Thủ Đức - TP.HCM,1795675194,3,Nội tổng quát,Đang đợi
+BN005244,Hoàng Quốc Thảo,074163503434,1963-02-26,719 Xa lộ Hà Nội - Quận Tân Bình - TP.HCM,1794167396,3,Răng Hàm Mặt,Đang đợi
+BN008239,Lý Văn Long,074205726341,2005-11-05,581 Lê Văn Việt - TP. Thủ Đức - TP.HCM,1793699490,3,Nội tổng quát,Đang đợi
+BN003694,Dương Đức Thiện,048161686067,1961-09-17,360 Lý Thường Kiệt - Quận Bình Thạnh - TP.HCM,1795014389,1,Cấp cứu,Đang đợi
+BN004478,Đặng Anh Giang,031315171270,2015-09-04,679 Nguyễn Thị Minh Khai - Quận Gò Vấp - TP.HCM,1794117836,3,Sản phụ khoa,Đang khám
+BN007039,Dương Đức An,075166562052,1966-05-19,992 Nguyễn Huệ - Quận 1 - TP.HCM,1793734408,5,Răng Hàm Mặt,Đang đợi
+BN007779,Đoàn Thu An,048061113710,1961-09-22,486 Lê Lợi - Quận 1 - TP.HCM,1795843440,4,Cấp cứu,Đang đợi
+BN005576,Đoàn Anh Việt,077094501300,1994-12-04,274 Pasteur - Quận Phú Nhuận - TP.HCM,1793672491,5,Da liễu,Đã khám
+BN005000,Hoàng Bảo Vy,001207674767,2007-11-21,290 Nguyễn Thị Minh Khai - Quận Bình Thạnh - TP.HCM,1795985471,3,Da liễu,Đang đợi
+BN008656,Ngô Hữu Tuấn,038051980752,1951-01-13,368 Phan Xích Long - Quận Gò Vấp - TP.HCM,1794382045,4,Nội tổng quát,Đã khám
+BN001434,Huỳnh Khánh Phương,082094851036,1994-02-14,959 Nam Kỳ Khởi Nghĩa - Quận 7 - TP.HCM,1795986923,5,Cấp cứu,Đang khám
+BN006620,Đinh Thị My,048156962175,1956-06-09,401 Lê Văn Việt - Quận 10 - TP.HCM,1795047994,4,Da liễu,Đã khám
+BN006497,Ngô Thảo Tùng,038049227122,1949-03-07,597 Cách Mạng Tháng 8 - Quận 10 - TP.HCM,1795609016,3,Sản phụ khoa,Đã khám
+BN002410,Nguyễn Anh Huy,038073061417,1973-11-02,96 Lý Thường Kiệt - Quận 10 - TP.HCM,1793861472,5,Răng Hàm Mặt,Đang khám
+BN009230,Vũ Thanh Nhi,031324952835,2024-03-10,936 Pasteur - Quận 10 - TP.HCM,1793884600,5,Cấp cứu,Đang khám
+BN008086,Nguyễn Hoàng Hà,077057340659,1957-07-24,425 Lê Văn Việt - Quận Gò Vấp - TP.HCM,1793770216,5,Tai Mũi Họng,Đã khám
+BN007253,Huỳnh Phương Quân,082318506798,2018-02-19,759 Trần Hưng Đạo - TP. Thủ Đức - TP.HCM,1795001810,3,Nhi,Đang khám
+BN007910,Võ Phương Thiện,038167001354,1967-08-25,348 Lạc Long Quân - Quận 10 - TP.HCM,1794189530,3,Tim mạch,Đang đợi
+BN001795,Lê Thanh Lan,077182568785,1982-07-24,542 Võ Văn Ngân - Quận 1 - TP.HCM,1794943407,3,Răng Hàm Mặt,Đang đợi
+BN004907,Trương Ngọc Tân,082317062337,2017-01-15,962 Võ Văn Ngân - Quận Bình Thạnh - TP.HCM,1793915214,3,Tai Mũi Họng,Đã khám
+BN000069,Nguyễn Anh Thắng,082152081759,1952-10-14,157 Pasteur - Quận Bình Thạnh - TP.HCM,1795852901,2,Nội tổng quát,Đã khám
+BN003141,Hoàng Gia Long,031212328160,2012-11-07,412 Nguyễn Huệ - Quận 1 - TP.HCM,1796037236,4,Sản phụ khoa,Đang đợi
+BN005202,Đặng Nhật Mai,082220570885,2020-09-06,232 Điện Biên Phủ - Quận 1 - TP.HCM,1795640834,5,Nhi,Đã khám
+BN000281,Đặng Văn Nhân,038322019116,2022-08-07,929 Trần Hưng Đạo - Quận Tân Bình - TP.HCM,1795248575,4,Răng Hàm Mặt,Đang khám
+BN006900,Vũ Ngọc Sơn,038314284529,2014-04-10,435 Võ Văn Ngân - Quận 5 - TP.HCM,1794244680,3,Răng Hàm Mặt,Đã khám
+BN003637,Võ Hoàng Việt,082162664534,1962-07-13,575 Nguyễn Huệ - Quận 7 - TP.HCM,1793605137,5,Nội tổng quát,Đang khám
+BN000982,Dương Hữu Hiếu,074206146908,2006-06-08,686 Lý Thường Kiệt - TP. Thủ Đức - TP.HCM,1795417301,3,Cấp cứu,Đã khám
+BN009162,Vũ Bảo Quân,031181218781,1981-07-07,917 Võ Văn Ngân - Quận 1 - TP.HCM,1794974627,4,Cấp cứu,Đang đợi
+BN005742,Đặng Thu Linh,001315594997,2015-09-24,708 Nguyễn Văn Linh - TP. Thủ Đức - TP.HCM,1795669178,2,Nội tổng quát,Đang khám
+BN003333,Phan Nhật Nhung,001191393912,1991-08-19,827 Lạc Long Quân - Quận 5 - TP.HCM,1793696344,4,Nhi,Đang đợi
+BN003514,Lý Phương Tâm,077078312895,1978-11-07,856 Võ Văn Ngân - Quận Bình Thạnh - TP.HCM,1794361688,4,Tim mạch,Đã khám
+BN000105,Phạm Nhật Phong,079300914298,2000-04-20,815 Võ Văn Ngân - Quận Bình Thạnh - TP.HCM,1794960330,3,Nội tổng quát,Đang đợi
+BN007177,Đinh Phương Tú,075048824273,1948-08-18,86 Trần Hưng Đạo - Quận Phú Nhuận - TP.HCM,1795598217,4,Răng Hàm Mặt,Đang khám
+BN002234,Đinh Thu Khanh,048085752046,1985-01-02,100 Nguyễn Văn Linh - TP. Thủ Đức - TP.HCM,1794215792,2,Răng Hàm Mặt,Đang đợi
+BN001445,Lê Gia Hà,077222533741,2022-09-26,4 Trần Hưng Đạo - TP. Thủ Đức - TP.HCM,1795997199,1,Cấp cứu,Đang đợi
+BN009250,Vũ Văn Thịnh,082056919412,1956-12-28,735 Nguyễn Huệ - Quận 5 - TP.HCM,1794911279,5,Tai Mũi Họng,Đang đợi
+BN009508,Phan Hoàng Phong,075147968816,1947-01-07,102 Phạm Văn Đồng - Quận 1 - TP.HCM,1794609095,5,Sản phụ khoa,Đang đợi
+BN009914,Vũ Thu Trang,082178831015,1978-11-19,201 Cách Mạng Tháng 8 - Quận 5 - TP.HCM,1794916257,1,Cấp cứu,Đang đợi
+BN006616,Trần Hữu Huy,077175785633,1975-10-10,538 Điện Biên Phủ - Quận 5 - TP.HCM,1795551710,3,Sản phụ khoa,Đang đợi
+BN007265,Phan Hoàng Tú,092202657119,2002-01-01,68 Trần Hưng Đạo - Quận 10 - TP.HCM,1795668697,5,Da liễu,Đang đợi
+BN002123,Hoàng Hoàng Vinh,082085981503,1985-11-15,408 Lạc Long Quân - Quận 5 - TP.HCM,1795987933,5,Tai Mũi Họng,Đang đợi
+BN008105,Bùi Nhật Tuấn,075051926802,1951-03-07,603 Hoàng Diệu 2 - Quận Gò Vấp - TP.HCM,1795470188,1,Cấp cứu,Đã khám
+BN000419,Đoàn Bảo Tùng,082068271633,1968-04-09,729 Lê Văn Việt - Quận 10 - TP.HCM,1793944567,3,Tim mạch,Đã khám
+BN004802,Huỳnh Nhật Kiên,082321206315,2021-08-01,238 Lê Văn Việt - Quận Bình Thạnh - TP.HCM,1795871927,5,Sản phụ khoa,Đang đợi
+BN006217,Đoàn Tuấn Vân,001190939957,1990-03-19,488 Hai Bà Trưng - Quận 5 - TP.HCM,1794144264,5,Tim mạch,Đang đợi
+BN007893,Trương Hoàng Phong,074193446361,1993-07-16,51 Trần Hưng Đạo - Quận 3 - TP.HCM,1794200795,3,Tai Mũi Họng,Đã khám
+BN008784,Đỗ Gia Thảo,038146132903,1946-03-25,425 Lý Thường Kiệt - TP. Thủ Đức - TP.HCM,1794835338,5,Tim mạch,Đã khám
+BN009115,Hồ Tuấn Việt,031180106619,1980-12-22,941 Trần Hưng Đạo - Quận 7 - TP.HCM,1794366590,1,Cấp cứu,Đang khám
+BN007794,Vũ Anh Tùng,079078672407,1978-04-17,290 Điện Biên Phủ - Quận Phú Nhuận - TP.HCM,1794183118,3,Tim mạch,Đã khám
+BN000297,Vũ Hoàng Thư,031189211994,1989-10-12,869 Xa lộ Hà Nội - Quận 7 - TP.HCM,1794690154,5,Da liễu,Đã khám
+BN006076,Nguyễn Quốc Giang,075202451169,2002-07-17,268 Trần Hưng Đạo - Quận 3 - TP.HCM,1795786328,4,Cấp cứu,Đã khám
+BN007997,Hoàng Nhật Nhung,079088505156,1988-08-20,947 Lê Lợi - Quận 3 - TP.HCM,1794937745,4,Cấp cứu,Đã khám
+BN001363,Phan Đức Giang,079071195839,1971-01-05,336 Trần Hưng Đạo - Quận 3 - TP.HCM,1795500135,4,Cấp cứu,Đang khám
+BN000742,Võ Phương Tùng,075052408743,1952-03-25,240 Nguyễn Thị Minh Khai - Quận 3 - TP.HCM,1794983774,4,Tai Mũi Họng,Đang đợi
+BN004686,Ngô Văn Long,074170089227,1970-10-05,688 Phan Xích Long - Quận Gò Vấp - TP.HCM,1795721584,5,Nội tổng quát,Đã khám
+BN004684,Phạm Thị Khoa,079075835624,1975-01-04,691 Hai Bà Trưng - Quận Phú Nhuận - TP.HCM,1793830752,4,Cấp cứu,Đang đợi
+BN006042,Đinh Minh Kiên,077318883665,2018-06-02,405 Nguyễn Thị Minh Khai - Quận Phú Nhuận - TP.HCM,1794714851,2,Tai Mũi Họng,Đang khám
