@@ -239,7 +239,7 @@ int main() {
     index.buildFromRecords(rawRecords);
 
     cout << "==========================================================\n";
-    cout << "   HE THONG TRA CUU & THONG KE BENH NHAN (3 TANG CHUAN)\n";
+    cout << "   HE THONG TRA CUU & THONG KE BENH NHAN\n";
     cout << "==========================================================\n";
     cout << "File CSV     : " << csvFile << " (" << index.size() << " ban ghi)\n";
     if (!index.empty()) {
