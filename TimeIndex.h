@@ -32,7 +32,6 @@ struct DepartmentStats {
 
 // ============================================================================
 // 2. CAU TRUC TU CAI DAT: MANG DONG SimpleArray<T>
-//    (Template bat buoc viet trong file .h)
 // ============================================================================
 template <typename T>
 class SimpleArray {
@@ -104,8 +103,6 @@ public:
 
 // ============================================================================
 // 3. TANG 2 - DSA CORE: LOP TimeIndex (Sorted Array + Merge Sort + Binary Search)
-//    QUY TAC KIEN TRUC: Khong doc/ghi file CSV, khong in ra man hinh (cout).
-//    Chi xu ly du lieu trong RAM de dam bao tach bach 3 tang.
 // ============================================================================
 class TimeIndex {
 private:
@@ -151,8 +148,6 @@ public:
 
 // ============================================================================
 // 4. TANG 3 - PERSISTENCE: LOP CsvStorage
-//    QUY TAC KIEN TRUC: CHI lam nhiem vu doc (load) va ghi (save) file CSV.
-//    KHONG sap xep, KHONG loc, KHONG tra loi truy van thay cho DSA Core.
 // ============================================================================
 class CsvStorage {
 public:
