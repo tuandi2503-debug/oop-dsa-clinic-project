@@ -1,5 +1,5 @@
 #include "Patient.h"
-
+#include <cctype>
 namespace clinic {
 
 // Vì ở file Patient.h, ta đã sử dụng template class CustomHashTable, 
@@ -146,6 +146,26 @@ bool PatientManager::removePatient(const std::string& patientId) {
             patients_.pop_back();
             break;
         }
+    }
+    return true;
+}
+
+bool PatientManager::isValidPatientId(const std::string& id) {
+    // Phải bắt đầu bằng "BN" và theo sau là ít nhất 1 chữ số (ví dụ: BN001)
+    if (id.size() < 3 || id[0] != 'B' || id[1] != 'N') return false;
+    for (size_t i = 2; i < id.size(); ++i) {
+        if (!std::isdigit(static_cast<unsigned char>(id[i]))) return false;
+    }
+    return true;
+}
+
+bool PatientManager::isValidCccd(const std::string& cccd) {
+    // Cho phép rỗng (bệnh nhi chưa có CCCD)
+    if (cccd.empty()) return true;
+    // Nếu có nhập thì phải đúng 12 chữ số
+    if (cccd.size() != 12) return false;
+    for (char c : cccd) {
+        if (!std::isdigit(static_cast<unsigned char>(c))) return false;
     }
     return true;
 }

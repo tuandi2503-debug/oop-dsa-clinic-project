@@ -152,7 +152,8 @@ private:
 class PatientManager {
 public:
     PatientManager() = default;
-
+    static bool isValidPatientId(const std::string& id);
+    static bool isValidCccd(const std::string& cccd);
     void reserve(std::size_t expectedCount);
     bool addPatient(const Patient& patient);
 
