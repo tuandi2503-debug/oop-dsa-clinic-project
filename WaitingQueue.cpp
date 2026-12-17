@@ -1,10 +1,34 @@
 #include "WaitingQueue.h"
 
 #include <algorithm>
+#include <ctime>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <utility>
+
+namespace {
+
+int utf8Len(const std::string &s)
+{
+    int count = 0;
+    for (unsigned char c : s)
+    {
+        if ((c & 0xC0) != 0x80)
+            ++count;
+    }
+    return count;
+}
+
+std::string padUtf8(const std::string &s, int width)
+{
+    int len = utf8Len(s);
+    if (len >= width)
+        return s;
+    return s + std::string(static_cast<size_t>(width - len), ' ');
+}
+
+} // namespace
 
 WaitingQueue::WaitingQueue(size_t initial_capacity)
 {
@@ -237,6 +261,17 @@ std::array<size_t, 6> WaitingQueue::countByTriageLevel() const
     return counts;
 }
 
+std::string WaitingQueue::formatArrivalTime(long long unixTs)
+{
+    std::time_t raw = static_cast<std::time_t>(unixTs + 7 * 3600);
+    std::tm *gmt = std::gmtime(&raw);
+    if (!gmt)
+        return std::to_string(unixTs);
+    char buf[32];
+    std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", gmt);
+    return std::string(buf);
+}
+
 void WaitingQueue::printTop(size_t limit) const
 {
     if (heap_.empty())
@@ -246,25 +281,23 @@ void WaitingQueue::printTop(size_t limit) const
     }
 
     auto top_list = getTopK(limit);
-    std::cout << std::left
-              << std::setw(6) << "STT"
-              << std::setw(12) << "Ma BN"
-              << std::setw(24) << "Ho Ten"
-              << std::setw(8) << "Triage"
-              << std::setw(22) << "Thoi Gian Den"
-              << std::setw(18) << "Khoa" << "\n";
+    std::cout << padUtf8("STT", 6)
+              << padUtf8("Mã BN", 12)
+              << padUtf8("Họ tên", 24)
+              << padUtf8("Triage", 8)
+              << padUtf8("Thời gian đến", 22)
+              << padUtf8("Chuyên khoa", 18) << "\n";
     std::cout << std::string(90, '-') << "\n";
 
     for (size_t i = 0; i < top_list.size(); ++i)
     {
         const auto &p = top_list[i];
-        std::cout << std::left
-                  << std::setw(6) << (i + 1)
+        std::cout << std::left << std::setw(6) << (i + 1)
                   << std::setw(12) << p.patient_id
-                  << std::setw(24) << p.full_name
+                  << padUtf8(p.full_name, 24)
                   << std::setw(8) << p.triage_level
-                  << std::setw(22) << p.arrival_time
-                  << std::setw(18) << p.department << "\n";
+                  << std::setw(22) << formatArrivalTime(p.arrival_time)
+                  << padUtf8(p.department, 18) << "\n";
     }
 }
 
@@ -292,16 +325,16 @@ std::string WaitingQueue::triageLevelToString(int triage_level)
     switch (triage_level)
     {
     case 1:
-        return "Cap cuu toi khan";
+        return "Cấp cứu tối khẩn";
     case 2:
-        return "Khan cap";
+        return "Khẩn cấp";
     case 3:
-        return "Uu tien";
+        return "Ưu tiên";
     case 4:
-        return "It khan";
+        return "Ít khẩn";
     case 5:
-        return "Khong khan";
+        return "Không khẩn";
     default:
-        return "Khong xac dinh";
+        return "Không xác định";
     }
 }

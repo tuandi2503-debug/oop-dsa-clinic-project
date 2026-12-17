@@ -7,15 +7,15 @@
 #include <string>
 #include <vector>
 
-// Bản ghi tối giản phục vụ hàng đợi ưu tiên (đồng bộ theo các cột trong CSV)
+// Bản ghi tối giản phục vụ hàng đợi ưu tiên (đồng bộ kiểu Unix timestamp với TimeIndex, VisitStatus và CSV)
 struct WaitingEntry
 {
     std::string patient_id;
     std::string full_name;
-    int triage_level = 5;     // 1 = Cấp cứu tối khẩn -> 5 = Không khẩn
-    std::string arrival_time; // Định dạng chuẩn "YYYY-MM-DD HH:MM:SS"
-    std::string department;   // Hỗ trợ điều chuyển sang phòng khám
-    uint64_t sequence = 0;    // Số thứ tự nội bộ đảm bảo FIFO khi trùng cả triage & arrival_time
+    int triage_level = 5;        // 1 = Cấp cứu tối khẩn -> 5 = Không khẩn
+    long long arrival_time = 0;  // Unix timestamp (giây), đồng bộ toàn hệ thống
+    std::string department;      // Tên 8 chuyên khoa tiếng Việt có dấu
+    uint64_t sequence = 0;       // Số thứ tự nội bộ đảm bảo FIFO khi trùng cả triage & arrival_time
 };
 
 class WaitingQueue
@@ -45,6 +45,7 @@ public:
     void printTop(size_t limit = 10) const;
     bool isValidHeap() const;
 
+    static std::string formatArrivalTime(long long unixTs);
     static std::string triageLevelToString(int triage_level);
 
 private:

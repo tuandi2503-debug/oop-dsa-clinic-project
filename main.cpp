@@ -1,43 +1,94 @@
-#include "TimeIndex.h"
+#include "ClinicSystem.h"
+#include "WaitingQueue.h"
 
 #include <cassert>
 #include <chrono>
+#include <cstdio>
 #include <ctime>
 #include <iomanip>
 #include <iostream>
 #include <string>
+#include <vector>
 
 using namespace std;
 
 // ============================================================================
-// TANG 1 - PRESENTATION: HAM HIEN THI, NHAP LIEU, UNIT TEST & BENCHMARK
+// TẦNG PRESENTATION: HIỂN THỊ UTF-8, MENU ĐIỀU KHIỂN, INTEGRATION TEST & BENCHMARK
 // ============================================================================
 
-// Doi Unix timestamp sang chuoi ngay gio Viet Nam (UTC+7)
-string dinhDangThoiGian(long long unixTs) {
-    time_t raw = (time_t)(unixTs + 7 * 3600);
+int utf8Length(const string& s) {
+    int count = 0;
+    for (unsigned char c : s) {
+        if ((c & 0xC0) != 0x80) ++count;
+    }
+    return count;
+}
+
+string padRightUtf8(const string& s, int width) {
+    int len = utf8Length(s);
+    if (len >= width) return s;
+    return s + string(static_cast<size_t>(width - len), ' ');
+}
+
+string formatTimeVN(long long unixTs) {
+    time_t raw = static_cast<time_t>(unixTs + 7 * 3600);
     tm* gmt = gmtime(&raw);
+    if (!gmt) return to_string(unixTs);
     char buf[32];
     strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", gmt);
     return string(buf);
 }
 
-// In bang thong ke 6 chuyen khoa
-void inBangThongKe(const SimpleArray<DepartmentStats>& stats) {
-    cout << "\n--- BANG THONG KE BENH NHAN THEO CHUYEN KHOA ---\n";
-    cout << left << setw(16) << "Chuyen khoa"
-         << " | " << setw(6) << "Tong"
-         << " | " << setw(8) << "Dang doi"
-         << " | " << setw(9) << "Dang kham"
-         << " | " << setw(7) << "Da kham"
-         << " | " << setw(9) << "Khan(1-2)"
-         << " | Ty le\n";
-    cout << string(75, '-') << "\n";
+DepartmentId chooseDepartmentId() {
+    cout << "Chọn chuyên khoa:\n";
+    for (size_t i = 0; i < departmentCount; ++i) {
+        cout << "  " << (i + 1) << ". " << departmentName(allDepartmentIds[i]) << "\n";
+    }
+    cout << "Nhập số (1-" << departmentCount << "): ";
+    int k = 1;
+    if (!(cin >> k)) {
+        cin.clear();
+        cin.ignore(1000, '\n');
+        return DepartmentId::Emergency;
+    }
+    cin.ignore();
+    if (k < 1 || k > static_cast<int>(departmentCount)) k = 1;
+    return allDepartmentIds[static_cast<size_t>(k - 1)];
+}
+
+void printPatientTable(const SimpleArray<PatientRecord>& ds, int maxShow = 15) {
+    int n = ds.size();
+    cout << "Tìm thấy " << n << " bệnh nhân";
+    if (n > maxShow) cout << " (hiển thị " << maxShow << " người đầu)";
+    cout << ":\n";
+
+    int limit = (n < maxShow) ? n : maxShow;
+    for (int i = 0; i < limit; ++i) {
+        const PatientRecord& p = ds[i];
+        cout << "  " << left << setw(10) << p.patient_id
+             << " | " << padRightUtf8(p.full_name, 22)
+             << " | " << formatTimeVN(p.arrival_time)
+             << " | Mức " << p.triage_level
+             << " | " << padRightUtf8(p.department, 15)
+             << " | " << p.status << "\n";
+    }
+}
+
+void printDepartmentStatsTable(const SimpleArray<DepartmentStats>& stats) {
+    cout << "\n--- THỐNG KÊ THEO 8 CHUYÊN KHOA (TimeIndex) ---\n";
+    cout << padRightUtf8("Chuyên khoa", 16)
+         << " | " << padRightUtf8("Tổng", 6)
+         << " | " << padRightUtf8("Đang đợi", 8)
+         << " | " << padRightUtf8("Đang khám", 9)
+         << " | " << padRightUtf8("Đã khám", 7)
+         << " | " << padRightUtf8("Khẩn(1-2)", 9)
+         << " | Tỷ lệ\n";
+    cout << string(77, '-') << "\n";
 
     for (int i = 0; i < stats.size(); ++i) {
         const DepartmentStats& s = stats[i];
-        cout << left << setw(16) << s.department
-             << " | " << setw(6) << s.total
+        cout << padRightUtf8(s.department, 16)
+             << " | " << left << setw(6) << s.total
              << " | " << setw(8) << s.waiting
              << " | " << setw(9) << s.in_progress
              << " | " << setw(7) << s.completed
@@ -46,219 +97,268 @@ void inBangThongKe(const SimpleArray<DepartmentStats>& stats) {
     }
 }
 
-// In danh sach benh nhan (toi da maxShow dong cho gon man hinh)
-void inDanhSach(const SimpleArray<PatientRecord>& ds, int maxShow = 10) {
-    int n = ds.size();
-    cout << "Tim thay " << n << " benh nhan";
-    if (n > maxShow) cout << " (hien thi " << maxShow << " nguoi dau)";
-    cout << ":\n";
+void printDepartmentLoadTable(const ClinicSystem& sys) {
+    cout << "\n--- TẢI HIỆN TẠI TẠI 8 CHUYÊN KHOA (DepartmentManager) ---\n";
+    cout << padRightUtf8("Chuyên khoa", 16)
+         << " | " << padRightUtf8("Chờ ở khoa", 11)
+         << " | " << padRightUtf8("Đang khám", 10)
+         << " | " << padRightUtf8("Tổng tải khoa", 14) << "\n";
+    cout << string(60, '-') << "\n";
 
-    int limit = (n < maxShow) ? n : maxShow;
-    for (int i = 0; i < limit; ++i) {
-        const PatientRecord& p = ds[i];
-        cout << "  " << left << setw(10) << p.patient_id
-             << " | " << setw(20) << p.full_name
-             << " | " << dinhDangThoiGian(p.arrival_time)
-             << " | Muc " << p.triage_level
-             << " | " << setw(14) << p.department
-             << " | " << p.status << "\n";
+    const auto stats = sys.departmentManager().statistics();
+    for (const auto& s : stats) {
+        const size_t inExam = (s.totalLoad >= s.waitingCount) ? (s.totalLoad - s.waitingCount) : 0;
+        cout << padRightUtf8(s.name, 16)
+             << " | " << left << setw(11) << s.waitingCount
+             << " | " << setw(10) << inExam
+             << " | " << setw(14) << s.totalLoad << "\n";
     }
+    cout << "Tổng tải đang xử lý tại các khoa: " << sys.departmentManager().totalLoad() << "\n";
 }
 
-string chonChuyenKhoa() {
-    const string dsKhoa[6] = {
-        "Cap cuu", "Tim mach", "Noi tong quat",
-        "Nhi", "San phu khoa", "Da lieu"
-    };
-    cout << "Chon chuyen khoa:\n";
-    for (int i = 0; i < 6; ++i) cout << "  " << (i + 1) << ". " << dsKhoa[i] << "\n";
-    cout << "Nhap so (1-6): ";
-    int k = 1;
-    cin >> k;
-    cin.ignore();
-    if (k < 1 || k > 6) k = 1;
-    return dsKhoa[k - 1];
-}
-
-// ============================================================================
-// BO TEST TU DONG (PHU MOI EDGE CASE - RUBRIC MUC 15 THANH PHAN C)
-// ============================================================================
-void chayUnitTest() {
-    cout << "\n[UNIT TEST] Dang kiem tra toan bo chuc nang & edge cases...\n";
-    TimeIndex idx;
-
-    // 1. Edge case: Du lieu rong
-    assert(idx.empty());
-    assert(idx.countInRange(0, 1000) == 0);
-    assert(idx.queryByTimeRange(0, 1000).size() == 0);
-    assert(idx.getAllDepartmentStats().size() == 6);
-
-    // 2. Nap du lieu lon xon + trung moc thoi gian (timestamp = 200 xuat hien 2 lan)
-    SimpleArray<PatientRecord> raw;
-    raw.push_back({"BN03", "Le C", "003", "2000-01-01", "Q3", 300, 4, "Nhi", "Da kham"});
-    raw.push_back({"BN02", "Tran B", "002", "1995-01-01", "Q2", 200, 1, "Cap cuu", "Dang doi"});
-    raw.push_back({"BN01", "Nguyen A", "001", "1990-01-01", "Q1", 100, 3, "Tim mach", "Dang kham"});
-    raw.push_back({"BN04", "Pham D", "004", "1999-01-01", "Q4", 200, 2, "Cap cuu", "Dang doi"});
-    idx.buildFromRecords(raw);
-
-    assert(idx.size() == 4);
-    assert(idx.getMinTime() == 100);
-    assert(idx.getMaxTime() == 300);
-
-    // 3. Edge case: Khoang nguoc (start > end) & ngoai pham vi
-    assert(idx.countInRange(500, 100) == 0);
-    assert(idx.countInRange(0, 50) == 0);
-    assert(idx.countInRange(400, 500) == 0);
-
-    // 4. Edge case: Khoang dung 1 diem co trung timestamp [200, 200]
-    auto exact = idx.queryByTimeRange(200, 200);
-    assert(exact.size() == 2);
-    assert(exact[0].patient_id == "BN02"); // Trung gio -> xep theo ID tang dan
-    assert(exact[1].patient_id == "BN04");
-
-    // 5. Doi chieu Binary Search vs Quet tuyen tinh (Naive)
-    auto fastRes = idx.queryByTimeRange(100, 250);
-    auto naiveRes = idx.queryByTimeRangeNaive(100, 250);
-    assert(fastRes.size() == naiveRes.size());
-
-    // 6. Kiem tra loc & thong ke 6 chuyen khoa
-    auto capCuu = idx.filterByDepartment(100, 300, "Cap cuu");
-    assert(capCuu.size() == 2);
-    auto stats = idx.getDepartmentStats(100, 300);
-    assert(stats[0].department == "Cap cuu" && stats[0].total == 2 && stats[0].critical == 2);
-
-    // 7. Edge case: Them trung ID (phai tu choi), them dung thu tu, sua, xoa
-    assert(!idx.addRecord({"BN02", "Trung ID", "999", "2000-01-01", "Q1", 150, 5, "Da lieu", "Dang doi"}));
-    assert(idx.addRecord({"BN05", "Hoang E", "005", "2001-01-01", "Q5", 150, 5, "Da lieu", "Dang doi"}));
-    assert(idx.size() == 5);
-    assert(idx.updateStatus("BN05", "Da kham"));
-    assert(!idx.updateStatus("BN_KHONG_TON_TAI", "Da kham"));
-    assert(idx.removeRecord("BN05"));
-    assert(idx.size() == 4);
-
-    // 8. Kiem tra tang Persistence (doc/ghi CSV)
-    assert(CsvStorage::saveToCsv("unit_test_tmp.csv", idx.getAllRecords()));
-    SimpleArray<PatientRecord> reloaded;
-    assert(CsvStorage::loadFromCsv("unit_test_tmp.csv", reloaded));
-    assert(reloaded.size() == 4);
-    remove("unit_test_tmp.csv");
-
-    cout << "[PASS] Tat ca 8 nhom Unit Test deu dat 100%!\n";
+void printSystemSummary(const ClinicSystem& sys) {
+    const auto& vt = sys.visitTracker();
+    const auto& pm = sys.patientManager();
+    cout << "================================================================\n";
+    cout << "        HỆ THỐNG QUẢN LÝ BỆNH NHÂN PHÒNG KHÁM (INTEGRATED)\n";
+    cout << "================================================================\n";
+    cout << "File CSV       : " << (sys.currentCsvPath().empty() ? "(chưa nạp)" : sys.currentCsvPath()) << "\n";
+    cout << "Tổng hồ sơ     : " << pm.size()
+         << " (Hash load factor: " << fixed << setprecision(2) << pm.getIdIndex().loadFactor() << ")\n";
+    cout << "Trạng thái khám: Đang đợi = " << vt.count(clinic::VisitStatus::Waiting)
+         << " | Đang khám = " << vt.count(clinic::VisitStatus::InExam)
+         << " | Đã khám = " << vt.count(clinic::VisitStatus::Done) << "\n";
+    cout << "Hàng đợi TN    : " << sys.receptionQueue().size()
+         << " bệnh nhân | Undo khả dụng: " << sys.receptionQueue().undoCount() << "\n";
+    cout << "Đang tải ở khoa: " << sys.departmentManager().totalLoad() << " bệnh nhân\n";
 }
 
 // ============================================================================
-// DO HIEU NANG 2 MOC QUY MO: 10.000 vs 100.000 BAN GHI (MUC 5.3)
+// KIỂM THỬ TÍCH HỢP TOÀN HỆ THỐNG (END-TO-END 6 MODULES)
 // ============================================================================
-void chayBenchmark() {
-    cout << "\n[BENCHMARK] So sanh Binary Search O(log N + K) vs Quet tuyen tinh Naive O(N)\n";
-    cout << "Quy mo do: N = 10,000 va N = 100,000 ban ghi (cach nhau 10 lan - Muc 5.3)\n";
-    cout << string(76, '-') << "\n";
-    cout << left << setw(12) << "Quy mo N"
-         << " | " << setw(14) << "MergeSort(ms)"
-         << " | " << setw(18) << "BinarySearch(us)"
-         << " | " << setw(16) << "NaiveScan(us)"
-         << " | Tang toc\n";
-    cout << string(76, '-') << "\n";
+void runIntegrationTest() {
+    cout << "\n[INTEGRATION TEST] Kiểm tra đồng bộ toàn bộ 6 module...\n";
 
-    const string depts[6] = {"Cap cuu", "Tim mach", "Noi tong quat", "Nhi", "San phu khoa", "Da lieu"};
-    const string statuses[3] = {"Dang doi", "Dang kham", "Da kham"};
-    int sizes[2] = {10000, 100000};
+    ClinicSystem sys(5, 50);
+    string err;
+
+    // 1. Tiếp nhận 3 bệnh nhân mới
+    PatientRecord p1{"TEST01", "Nguyễn Văn An", "079001000001", "1990-01-01", "Q1", 1793500100LL, 4, "Tim mạch", ""};
+    PatientRecord p2{"TEST02", "Trần Thị Bình", "079001000002", "1995-05-05", "Q3", 1793500200LL, 3, "Răng Hàm Mặt", ""};
+    PatientRecord p3{"TEST03", "Lê Hoàng Cường", "079001000003", "2000-10-10", "Q5", 1793500300LL, 2, "Tai Mũi Họng", ""};
+
+    assert(sys.registerNewPatient(p1, err, false));
+    assert(sys.registerNewPatient(p2, err, false));
+    assert(sys.registerNewPatient(p3, err, false));
+
+    // Chặn trùng ID và trùng CCCD
+    assert(!sys.registerNewPatient(p1, err, false));
+    PatientRecord dupCccd{"TEST99", "Trùng CCCD", "079001000002", "2001-01-01", "Q1", 1793500400LL, 5, "Nhi", ""};
+    assert(!sys.registerNewPatient(dupCccd, err, false));
+
+    // Tra cứu O(1) qua PatientManager (ID & CCCD)
+    assert(sys.findPatientById("TEST02") != nullptr);
+    assert(sys.findPatientByCccd("079001000003") != nullptr);
+    assert(sys.findPatientByCccd("079001000003")->getPatientId() == "TEST03");
+
+    // Kiểm tra thứ tự ưu tiên: TEST03 (triage 2) đứng đầu
+    auto topList = sys.getTopWaiting(3);
+    assert(topList.size() == 3 && topList[0].patient_id == "TEST03");
+
+    // 2. Cập nhật triage đột xuất cho TEST01 (4 -> 1) => lên đầu hàng đợi
+    assert(sys.updateWaitingTriage("TEST01", 1, err, false));
+    topList = sys.getTopWaiting(1);
+    assert(topList[0].patient_id == "TEST01" && topList[0].triage_level == 1);
+
+    // Hoàn tác (Undo) => TEST01 trở về mức 4, TEST03 quay lại đứng đầu
+    UndoRecord undone;
+    assert(sys.undoLastTriageUpdate(undone, err, false));
+    assert(undone.patientId == "TEST01" && undone.oldTriage == 4);
+    assert(sys.getTopWaiting(1)[0].patient_id == "TEST03");
+
+    // 3. Điều phối TEST03 từ hàng đợi tiếp nhận -> khoa Tai Mũi Họng
+    QueueEntry dispatched;
+    DepartmentId deptId;
+    assert(sys.dispatchNextFromReception(dispatched, deptId, err));
+    assert(dispatched.patientId == "TEST03" && deptId == DepartmentId::ENT);
+    assert(sys.receptionQueue().size() == 2);
+    assert(sys.departmentManager().departmentWaitingCount(DepartmentId::ENT) == 1);
+    assert(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 1);
+
+    // 4. Bắt đầu khám tại khoa Tai Mũi Họng (Đang đợi -> Đang khám)
+    string examId;
+    assert(sys.startNextExamInDepartment(DepartmentId::ENT, examId, err, false));
+    assert(examId == "TEST03");
+    assert(sys.visitTracker().statusOf("TEST03") == clinic::VisitStatus::InExam);
+    assert(sys.departmentManager().departmentWaitingCount(DepartmentId::ENT) == 0);
+    assert(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 1);
+
+    // 5. Hoàn tất khám (Đang khám -> Đã khám, giảm tải khoa, ghi vào recentCompleted)
+    assert(sys.finishExamination("TEST03", err, false));
+    assert(sys.visitTracker().statusOf("TEST03") == clinic::VisitStatus::Done);
+    assert(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 0);
+    assert(sys.visitTracker().recentCompleted(5).size() == 1);
+    assert(sys.visitTracker().recentCompleted(5)[0].patientId() == "TEST03");
+
+    // 6. Kiểm tra TimeIndex phản ánh đúng trạng thái mới
+    PatientRecord rec3;
+    assert(sys.getPatientRecord("TEST03", rec3) && rec3.status == "Đã khám");
+
+    // 7. Lưu và nạp lại CSV tạm
+    assert(sys.saveToCsv("integration_test_tmp.csv"));
+    ClinicSystem reloaded;
+    assert(reloaded.loadFromCsv("integration_test_tmp.csv", err));
+    assert(reloaded.patientManager().size() == 3);
+    assert(reloaded.visitTracker().count(clinic::VisitStatus::Done) == 1);
+    assert(reloaded.visitTracker().count(clinic::VisitStatus::Waiting) == 2);
+    assert(reloaded.receptionQueue().size() == 2);
+    remove("integration_test_tmp.csv");
+
+    cout << "[PASS] Toàn bộ kiểm thử tích hợp 6 module đạt 100%!\n";
+}
+
+// ============================================================================
+// BENCHMARK ĐA MODULE (10.000 vs 100.000 BẢN GHI)
+// ============================================================================
+void runMultiModuleBenchmark() {
+    cout << "\n[BENCHMARK] Đánh giá hiệu năng đa module trên N = 10,000 và N = 100,000 bản ghi\n";
+    cout << string(82, '-') << "\n";
+
+    const int sizes[2] = {10000, 100000};
+    const string statuses[3] = {"Đang đợi", "Đang khám", "Đã khám"};
 
     for (int s = 0; s < 2; ++s) {
-        int N = sizes[s];
+        const int N = sizes[s];
         SimpleArray<PatientRecord> raw;
         raw.reserve(N);
+        vector<WaitingEntry> wEntries;
+        wEntries.reserve(static_cast<size_t>(N));
 
-        // Tao N ban ghi gia lap co thu tu xao tron
-        long long baseTime = 1793500000LL;
+        const long long baseTime = 1793500000LL;
         for (int i = 0; i < N; ++i) {
             PatientRecord p;
             p.patient_id = "BN" + to_string(i);
-            p.full_name = "Benh nhan " + to_string(i);
-            p.arrival_time = baseTime + ((long long)(i * 7919) % (30LL * 86400)); // Trai deu trong 30 ngay
+            p.full_name = "Bệnh nhân " + to_string(i);
+            p.cccd = "0790" + to_string(10000000 + i);
+            p.dob = "1995-01-01";
+            p.address = "TP.HCM";
+            p.arrival_time = baseTime + (static_cast<long long>(i) * 7919LL) % (30LL * 86400LL);
             p.triage_level = (i % 5) + 1;
-            p.department = depts[i % 6];
+            p.department = departmentName(allDepartmentIds[static_cast<size_t>(i % departmentCount)]);
             p.status = statuses[i % 3];
             raw.push_back(p);
+
+            WaitingEntry we{p.patient_id, p.full_name, p.triage_level, p.arrival_time, p.department, 0};
+            wEntries.push_back(we);
         }
 
-        // Do thoi gian Bulk Load + Merge Sort O(N log N)
+        // 1. TimeIndex: MergeSort + Binary Search vs Naive Scan
         TimeIndex idx;
         auto t0 = chrono::high_resolution_clock::now();
         idx.buildFromRecords(raw);
         auto t1 = chrono::high_resolution_clock::now();
         double sortMs = chrono::duration<double, milli>(t1 - t0).count();
 
-        // Do trung binh 500 truy van khoang thoi gian 1 gio (K nho so voi N)
-        int numQueries = 500;
-        long long totalFast = 0, totalNaive = 0;
-
+        const int numRangeQueries = 300;
         auto q0 = chrono::high_resolution_clock::now();
-        for (int q = 0; q < numQueries; ++q) {
-            long long start = baseTime + (q * 3600LL) % (29LL * 86400);
-            auto res = idx.queryByTimeRange(start, start + 3600);
-            totalFast += res.size();
+        long long fastSum = 0;
+        for (int q = 0; q < numRangeQueries; ++q) {
+            long long st = baseTime + (q * 3600LL) % (29LL * 86400LL);
+            fastSum += idx.queryByTimeRange(st, st + 3600).size();
         }
         auto q1 = chrono::high_resolution_clock::now();
-        double fastUs = chrono::duration<double, micro>(q1 - q0).count() / numQueries;
+        double binUs = chrono::duration<double, micro>(q1 - q0).count() / numRangeQueries;
 
         auto n0 = chrono::high_resolution_clock::now();
-        for (int q = 0; q < numQueries; ++q) {
-            long long start = baseTime + (q * 3600LL) % (29LL * 86400);
-            auto res = idx.queryByTimeRangeNaive(start, start + 3600);
-            totalNaive += res.size();
+        long long naiveSum = 0;
+        for (int q = 0; q < numRangeQueries; ++q) {
+            long long st = baseTime + (q * 3600LL) % (29LL * 86400LL);
+            naiveSum += idx.queryByTimeRangeNaive(st, st + 3600).size();
         }
         auto n1 = chrono::high_resolution_clock::now();
-        double naiveUs = chrono::duration<double, micro>(n1 - n0).count() / numQueries;
+        double naiveUs = chrono::duration<double, micro>(n1 - n0).count() / numRangeQueries;
+        assert(fastSum == naiveSum);
 
-        assert(totalFast == totalNaive); // Dam bao 2 cach tra ve ket qua giong het nhau
-        double speedup = (fastUs > 0.0) ? (naiveUs / fastUs) : 0.0;
+        // 2. PatientManager: HashTable O(1)
+        clinic::PatientManager pm;
+        pm.reserve(static_cast<size_t>(N));
+        auto h0 = chrono::high_resolution_clock::now();
+        for (int i = 0; i < N; ++i) {
+            pm.addPatient(clinic::Patient(raw[i].patient_id, raw[i].full_name, raw[i].cccd, raw[i].dob, raw[i].address));
+        }
+        auto h1 = chrono::high_resolution_clock::now();
+        double hashBuildMs = chrono::duration<double, milli>(h1 - h0).count();
 
-        cout << left << setw(12) << N
-             << " | " << setw(14) << fixed << setprecision(2) << sortMs
-             << " | " << setw(18) << fixed << setprecision(2) << fastUs
-             << " | " << setw(16) << fixed << setprecision(2) << naiveUs
-             << " | " << fixed << setprecision(1) << speedup << "x\n";
+        const int numLookups = 2000;
+        auto l0 = chrono::high_resolution_clock::now();
+        int hashHits = 0;
+        for (int q = 0; q < numLookups; ++q) {
+            if (pm.findById("BN" + to_string((q * 997) % N)) != nullptr) ++hashHits;
+        }
+        auto l1 = chrono::high_resolution_clock::now();
+        double hashLookupUs = chrono::duration<double, micro>(l1 - l0).count() / numLookups;
+        assert(hashHits == numLookups);
+
+        // 3. WaitingQueue (Floyd buildHeap O(N)) vs IndexedQueue (N push O(N log N))
+        WaitingQueue wq;
+        auto w0 = chrono::high_resolution_clock::now();
+        wq.buildHeap(wEntries);
+        auto w1 = chrono::high_resolution_clock::now();
+        double floydMs = chrono::duration<double, milli>(w1 - w0).count();
+
+        IndexedQueue iq(static_cast<size_t>(N));
+        auto i0 = chrono::high_resolution_clock::now();
+        for (int i = 0; i < N; ++i) {
+            iq.push(raw[i].patient_id, raw[i].triage_level, raw[i].arrival_time);
+        }
+        auto i1 = chrono::high_resolution_clock::now();
+        double iqBuildMs = chrono::duration<double, milli>(i1 - i0).count();
+
+        cout << "Quy mô N = " << N << ":\n";
+        cout << "  - TimeIndex   : MergeSort = " << fixed << setprecision(2) << sortMs
+             << " ms | BinarySearch = " << binUs << " us vs Naive = " << naiveUs
+             << " us (Tăng tốc " << setprecision(1) << (binUs > 0 ? naiveUs / binUs : 0.0) << "x)\n";
+        cout << "  - HashTable   : Nạp = " << setprecision(2) << hashBuildMs
+             << " ms | Tra cứu O(1) = " << hashLookupUs << " us/lần | MaxBucket = "
+             << pm.getIdIndex().maxBucketSize() << "\n";
+        cout << "  - Priority Q  : WaitingQueue::buildHeap (Floyd O(N)) = " << floydMs
+             << " ms | IndexedQueue (N push + Hash) = " << iqBuildMs << " ms\n";
     }
-    cout << string(76, '-') << "\n";
+    cout << string(82, '-') << "\n";
 }
 
 int main() {
-    TimeIndex index;
-    SimpleArray<PatientRecord> rawRecords;
+    ClinicSystem sys(15, 1000);
+    string err;
 
-    // Tang Presentation goi Tang Persistence nap file, roi chuyen sang Tang DSA Core
     string csvFile = "patients_10k.csv";
-    if (!CsvStorage::loadFromCsv(csvFile, rawRecords)) {
+    if (!sys.loadFromCsv(csvFile, err)) {
         csvFile = "patients_demo_100.csv";
-        if (!CsvStorage::loadFromCsv(csvFile, rawRecords)) {
-            cout << "Khong tim thay file CSV mac dinh. Ban van co the chay chuc nang 7 (Unit Test) va 8 (Benchmark).\n";
-            csvFile = "patients_new.csv";
+        if (!sys.loadFromCsv(csvFile, err)) {
+            cout << "[Cảnh báo] Không tìm thấy patients_10k.csv hay patients_demo_100.csv.\n";
         }
     }
-    index.buildFromRecords(rawRecords);
 
-    cout << "==========================================================\n";
-    cout << "   HE THONG TRA CUU & THONG KE BENH NHAN\n";
-    cout << "==========================================================\n";
-    cout << "File CSV     : " << csvFile << " (" << index.size() << " ban ghi)\n";
-    if (!index.empty()) {
-        cout << "Moc dau tien : " << dinhDangThoiGian(index.getMinTime()) << "\n";
-        cout << "Moc cuoi cung: " << dinhDangThoiGian(index.getMaxTime()) << "\n";
-    }
+    printSystemSummary(sys);
 
     while (true) {
-        cout << "\n---------------------- MENU ----------------------\n";
-        cout << "1. Thong ke 6 chuyen khoa (toan bo du lieu)\n";
-        cout << "2. Tra cuu benh nhan trong N gio dau tien\n";
-        cout << "3. Loc benh nhan theo 1 chuyen khoa trong N gio\n";
-        cout << "4. Them benh nhan moi (cap nhat RAM + luu CSV)\n";
-        cout << "5. Cap nhat trang thai kham theo ma BN\n";
-        cout << "6. Xoa benh nhan theo ma BN\n";
-        cout << "7. Chay bo Unit Test tu dong (kiem tra edge case)\n";
-        cout << "8. Chay Benchmark 10,000 vs 100,000 ban ghi\n";
-        cout << "0. Thoat\n";
-        cout << "Chon chuc nang: ";
+        cout << "\n=========================== MENU CHÍNH ===========================\n";
+        cout << " 1. Tra cứu hồ sơ bệnh nhân theo Mã BN / CCCD (HashTable O(1))\n";
+        cout << " 2. Tiếp nhận bệnh nhân mới (đồng bộ toàn hệ thống + lưu CSV)\n";
+        cout << " 3. Xem Top bệnh nhân ưu tiên trong hàng đợi tiếp nhận\n";
+        cout << " 4. Cập nhật mức triage đột xuất (IndexedQueue O(log N))\n";
+        cout << " 5. Hoàn tác (Undo) cập nhật triage gần nhất\n";
+        cout << " 6. Điều phối bệnh nhân ưu tiên nhất sang chuyên khoa\n";
+        cout << " 7. Gọi bệnh nhân tiếp theo tại chuyên khoa vào khám\n";
+        cout << " 8. Hoàn tất khám bệnh cho bệnh nhân (Đang khám -> Đã khám)\n";
+        cout << " 9. Xem tải hiện tại của 8 chuyên khoa & ca khám xong gần nhất\n";
+        cout << "10. Thống kê 8 chuyên khoa & tra cứu khoảng thời gian (TimeIndex)\n";
+        cout << "11. Lọc bệnh nhân theo chuyên khoa trong N giờ đầu\n";
+        cout << "12. Chuyển file CSV (demo 100 / 10k / 100k)\n";
+        cout << "13. Chạy kiểm thử tích hợp toàn hệ thống (Integration Test)\n";
+        cout << "14. Chạy Benchmark đa module (10,000 vs 100,000 bản ghi)\n";
+        cout << " 0. Thoát\n";
+        cout << "Chọn chức năng: ";
 
         int chon = -1;
         if (!(cin >> chon)) {
@@ -269,76 +369,189 @@ int main() {
         cin.ignore();
 
         if (chon == 0) {
-            cout << "Da thoat chuong trinh.\n";
+            cout << "Đã thoát chương trình.\n";
             break;
         } else if (chon == 1) {
-            inBangThongKe(index.getAllDepartmentStats());
-        } else if (chon == 2) {
-            int gio = 24;
-            cout << "Nhap so gio can xem (vd 24): ";
-            cin >> gio;
-            long long start = index.getMinTime();
-            long long end = start + (long long)gio * 3600;
-            inDanhSach(index.queryByTimeRange(start, end), 10);
-            inBangThongKe(index.getDepartmentStats(start, end));
-        } else if (chon == 3) {
-            int gio = 24;
-            cout << "Nhap so gio can xem (vd 24): ";
-            cin >> gio;
-            string khoa = chonChuyenKhoa();
-            long long start = index.getMinTime();
-            long long end = start + (long long)gio * 3600;
-            inDanhSach(index.filterByDepartment(start, end, khoa), 15);
-        } else if (chon == 4) {
-            PatientRecord rec;
-            cout << "Ma benh nhan (vd BN99999): "; getline(cin, rec.patient_id);
-            cout << "Ho ten: ";                    getline(cin, rec.full_name);
-            cout << "So CCCD: ";                   getline(cin, rec.cccd);
-            cout << "Ngay sinh (YYYY-MM-DD): ";    getline(cin, rec.dob);
-            cout << "Dia chi: ";                   getline(cin, rec.address);
-            cout << "Muc uu tien (1-5): ";         cin >> rec.triage_level;
+            cout << "Tìm theo (1. Mã BN | 2. Số CCCD): ";
+            int mode = 1;
+            cin >> mode;
             cin.ignore();
-            rec.department = chonChuyenKhoa();
-            rec.arrival_time = index.empty() ? 1793500000LL : (index.getMaxTime() + 60);
-            rec.status = "Dang doi";
+            string key;
+            cout << (mode == 2 ? "Nhập số CCCD: " : "Nhập mã bệnh nhân: ");
+            getline(cin, key);
 
-            if (index.addRecord(rec)) {
-                CsvStorage::saveToCsv(csvFile, index.getAllRecords());
-                cout << "[OK] Da them vao DSA Core va luu file " << csvFile << "\n";
+            const clinic::Patient* p = (mode == 2) ? sys.findPatientByCccd(key) : sys.findPatientById(key);
+            if (!p) {
+                cout << "[Không tìm thấy] Không có bệnh nhân khớp với: " << key << "\n";
             } else {
-                cout << "[Loi] Ma benh nhan rong hoac da ton tai!\n";
+                p->print(cout);
+                cout << "\n";
+                PatientRecord rec;
+                if (sys.getPatientRecord(p->getPatientId(), rec)) {
+                    cout << "  -> Khoa: " << rec.department
+                         << " | Mức ưu tiên: " << rec.triage_level
+                         << " (" << WaitingQueue::triageLevelToString(rec.triage_level) << ")"
+                         << " | Trạng thái: " << rec.status
+                         << " | Giờ đến: " << formatTimeVN(rec.arrival_time) << "\n";
+                }
+            }
+        } else if (chon == 2) {
+            PatientRecord rec;
+            cout << "Mã bệnh nhân (vd BN99999): "; getline(cin, rec.patient_id);
+            cout << "Họ tên: ";                    getline(cin, rec.full_name);
+            cout << "Số CCCD: ";                   getline(cin, rec.cccd);
+            cout << "Ngày sinh (YYYY-MM-DD): ";    getline(cin, rec.dob);
+            cout << "Địa chỉ: ";                   getline(cin, rec.address);
+            cout << "Mức ưu tiên (1-5): ";         cin >> rec.triage_level;
+            cin.ignore();
+            rec.department = departmentName(chooseDepartmentId());
+            rec.arrival_time = sys.currentTimestamp();
+
+            if (sys.registerNewPatient(rec, err)) {
+                cout << "[OK] Đã tiếp nhận " << rec.patient_id << " vào hàng đợi ưu tiên (" << rec.department << ").\n";
+            } else {
+                cout << "[Lỗi] " << err << "\n";
+            }
+        } else if (chon == 3) {
+            int k = 10;
+            cout << "Số lượng bệnh nhân muốn xem (vd 10): ";
+            cin >> k;
+            cin.ignore();
+            if (k < 1) k = 10;
+
+            auto topList = sys.getTopWaiting(static_cast<size_t>(k));
+            if (topList.empty()) {
+                cout << "Hàng đợi tiếp nhận hiện đang trống.\n";
+            } else {
+                cout << "\n--- TOP " << topList.size() << " BỆNH NHÂN ƯU TIÊN CAO NHẤT ---\n";
+                cout << padRightUtf8("STT", 5)
+                     << padRightUtf8("Mã BN", 12)
+                     << padRightUtf8("Họ tên", 24)
+                     << padRightUtf8("Triage", 8)
+                     << padRightUtf8("Thời gian đến", 22)
+                     << padRightUtf8("Chuyên khoa", 16) << "\n";
+                cout << string(87, '-') << "\n";
+                for (size_t i = 0; i < topList.size(); ++i) {
+                    const auto& p = topList[i];
+                    cout << left << setw(5) << (i + 1)
+                         << setw(12) << p.patient_id
+                         << padRightUtf8(p.full_name, 24)
+                         << setw(8) << p.triage_level
+                         << setw(22) << formatTimeVN(p.arrival_time)
+                         << padRightUtf8(p.department, 16) << "\n";
+                }
+            }
+        } else if (chon == 4) {
+            string id;
+            int newLevel = 1;
+            cout << "Nhập mã bệnh nhân đang chờ cần đổi triage: ";
+            getline(cin, id);
+            cout << "Mức triage mới (1 = Tối khẩn .. 5 = Không khẩn): ";
+            cin >> newLevel;
+            cin.ignore();
+            if (sys.updateWaitingTriage(id, newLevel, err)) {
+                cout << "[OK] Đã cập nhật triage cho " << id << " -> mức " << newLevel << ".\n";
+            } else {
+                cout << "[Lỗi] " << err << "\n";
             }
         } else if (chon == 5) {
-            string id;
-            cout << "Nhap ma benh nhan: ";
-            getline(cin, id);
-            cout << "Trang thai moi (1. Dang doi | 2. Dang kham | 3. Da kham): ";
-            int tt = 1;
-            cin >> tt;
-            cin.ignore();
-            string st = (tt == 2) ? "Dang kham" : (tt == 3 ? "Da kham" : "Dang doi");
-
-            if (index.updateStatus(id, st)) {
-                CsvStorage::saveToCsv(csvFile, index.getAllRecords());
-                cout << "[OK] Da cap nhat trang thai thanh: " << st << "\n";
+            UndoRecord u;
+            if (sys.undoLastTriageUpdate(u, err)) {
+                cout << "[OK] Đã hoàn tác triage của " << u.patientId
+                     << ": mức " << u.newTriage << " -> mức " << u.oldTriage << ".\n";
             } else {
-                cout << "[Loi] Khong tim thay ma benh nhan.\n";
+                cout << "[Thông báo] " << err << "\n";
             }
         } else if (chon == 6) {
-            string id;
-            cout << "Nhap ma benh nhan can xoa: ";
-            getline(cin, id);
-            if (index.removeRecord(id)) {
-                CsvStorage::saveToCsv(csvFile, index.getAllRecords());
-                cout << "[OK] Da xoa va luu CSV (Con lai: " << index.size() << ")\n";
+            QueueEntry dispatched;
+            DepartmentId targetDept;
+            if (sys.dispatchNextFromReception(dispatched, targetDept, err)) {
+                cout << "[OK] Đã điều phối bệnh nhân " << dispatched.patientId
+                     << " (Mức " << dispatched.triageLevel << ") sang hàng chờ khoa "
+                     << departmentName(targetDept) << ".\n";
             } else {
-                cout << "[Loi] Khong tim thay ma benh nhan.\n";
+                cout << "[Lỗi] " << err << "\n";
             }
         } else if (chon == 7) {
-            chayUnitTest();
+            DepartmentId deptId = chooseDepartmentId();
+            string patientId;
+            if (sys.startNextExamInDepartment(deptId, patientId, err)) {
+                cout << "[OK] Mời bệnh nhân " << patientId << " vào khám tại khoa "
+                     << departmentName(deptId) << " (Trạng thái: Đang khám).\n";
+            } else {
+                cout << "[Thông báo] " << err << "\n";
+            }
         } else if (chon == 8) {
-            chayBenchmark();
+            string id;
+            cout << "Nhập mã bệnh nhân hoàn tất khám: ";
+            getline(cin, id);
+            if (sys.finishExamination(id, err)) {
+                cout << "[OK] Đã hoàn tất khám cho " << id << " (Trạng thái: Đã khám).\n";
+            } else {
+                cout << "[Lỗi] " << err << "\n";
+            }
+        } else if (chon == 9) {
+            printDepartmentLoadTable(sys);
+            const auto recent = sys.visitTracker().recentCompleted(10);
+            cout << "\n--- CÁC CA KHÁM XONG GẦN NHẤT TRONG PHIÊN (" << recent.size() << ") ---\n";
+            if (recent.empty()) {
+                cout << "Chưa có ca nào vừa hoàn tất trong phiên làm việc này.\n";
+            } else {
+                for (size_t i = 0; i < recent.size(); ++i) {
+                    cout << "  " << (i + 1) << ". " << recent[i].patientId()
+                         << " | Khoa: " << recent[i].department()
+                         << " | Xong lúc: " << formatTimeVN(recent[i].finishedAt()) << "\n";
+                }
+            }
+        } else if (chon == 10) {
+            printDepartmentStatsTable(sys.timeIndex().getAllDepartmentStats());
+            int gio = 0;
+            cout << "\nNhập số giờ đầu tiên muốn xem chi tiết (nhập 0 để bỏ qua): ";
+            cin >> gio;
+            cin.ignore();
+            if (gio > 0 && !sys.timeIndex().empty()) {
+                long long start = sys.timeIndex().getMinTime();
+                long long end = start + static_cast<long long>(gio) * 3600;
+                printPatientTable(sys.timeIndex().queryByTimeRange(start, end), 10);
+            }
+        } else if (chon == 11) {
+            int gio = 24;
+            cout << "Nhập số giờ cần xem (vd 24): ";
+            cin >> gio;
+            cin.ignore();
+            string khoa = departmentName(chooseDepartmentId());
+            if (!sys.timeIndex().empty()) {
+                long long start = sys.timeIndex().getMinTime();
+                long long end = start + static_cast<long long>(gio) * 3600;
+                printPatientTable(sys.timeIndex().filterByDepartment(start, end, khoa), 15);
+            }
+        } else if (chon == 12) {
+            cout << "Chọn dataset:\n"
+                 << "  1. patients_demo_100.csv (100 dòng)\n"
+                 << "  2. patients_10k.csv (10,000 dòng)\n"
+                 << "  3. patients_100k.csv (100,000 dòng)\n"
+                 << "Chọn (1-3): ";
+            int ds = 2;
+            cin >> ds;
+            cin.ignore();
+            string file = (ds == 1) ? "patients_demo_100.csv"
+                        : (ds == 3) ? "patients_100k.csv"
+                                    : "patients_10k.csv";
+            auto t0 = chrono::high_resolution_clock::now();
+            if (sys.loadFromCsv(file, err)) {
+                auto t1 = chrono::high_resolution_clock::now();
+                double ms = chrono::duration<double, milli>(t1 - t0).count();
+                cout << "[OK] Đã nạp " << file << " trong " << fixed << setprecision(1) << ms << " ms.\n";
+                printSystemSummary(sys);
+            } else {
+                cout << "[Lỗi] " << err << "\n";
+            }
+        } else if (chon == 13) {
+            runIntegrationTest();
+        } else if (chon == 14) {
+            runMultiModuleBenchmark();
         }
     }
+
     return 0;
 }
