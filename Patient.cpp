@@ -58,10 +58,10 @@ bool PatientManager::addPatient(const Patient& patient) {
     const std::string& id = patient.getPatientId();
     const std::string& cccd = patient.getCccd();
 
-    if (id.empty() || idIndex_.contains(id)) {
+    if (!isValidPatientId(id) || idIndex_.contains(id)) {
         return false;
     }
-    if (!cccd.empty() && cccdIndex_.contains(cccd)) {
+    if (!isValidCccd(cccd) || (!cccd.empty() && cccdIndex_.contains(cccd))) {
         return false;
     }
 
@@ -113,7 +113,7 @@ bool PatientManager::updatePatient(const std::string& patientId,
                                    const std::string& address) {
     Patient* target = findById(patientId);
     if (!target) return false;
-
+    if (!isValidCccd(newCccd)) return false;
     const std::string& oldCccd = target->getCccd();
     if (newCccd != oldCccd && !newCccd.empty() && cccdIndex_.contains(newCccd)) {
         return false;
