@@ -6,7 +6,6 @@
 // 1. DU LIEU CO BAN (Model)
 // ============================================================================
 
-// Thong tin 1 benh nhan (9 cot giong file CSV)
 struct PatientRecord {
     std::string patient_id;     // Ma benh nhan (vd: BN001)
     std::string full_name;      // Ho va ten
@@ -19,7 +18,6 @@ struct PatientRecord {
     std::string status;         // Trang thai: Dang doi / Dang kham / Da kham
 };
 
-// Ket qua thong ke cua 1 chuyen khoa
 struct DepartmentStats {
     std::string department;     // Ten chuyen khoa
     int total = 0;              // Tong so benh nhan
@@ -36,11 +34,10 @@ struct DepartmentStats {
 template <typename T>
 class SimpleArray {
 private:
-    T* data = nullptr; // Con tro luu mang du lieu tren Heap
-    int len = 0;       // So phan tu hien tai
-    int cap = 0;       // Suc chua toi da hien tai
+    T* data = nullptr;
+    int len = 0;
+    int cap = 0;
 
-    // Mo rong gap doi suc chua khi mang day -> push_back trung binh O(1)
     void grow(int newCap) {
         T* newData = new T[newCap];
         for (int i = 0; i < len; ++i) {
@@ -55,7 +52,6 @@ public:
     SimpleArray() = default;
     ~SimpleArray() { delete[] data; }
 
-    // Copy constructor (sao chep sau, tranh loi giai phong bo nho 2 lan)
     SimpleArray(const SimpleArray& other) {
         if (other.len > 0) {
             cap = len = other.len;
@@ -64,7 +60,6 @@ public:
         }
     }
 
-    // Copy assignment
     SimpleArray& operator=(const SimpleArray& other) {
         if (this == &other) return *this;
         delete[] data;
@@ -102,11 +97,11 @@ public:
 };
 
 // ============================================================================
-// 3. TANG 2 - DSA CORE: LOP TimeIndex (Sorted Array + Merge Sort + Binary Search)
+// 3. TANG 2 - DSA CORE: LOP TimeIndex
 // ============================================================================
 class TimeIndex {
 private:
-    SimpleArray<PatientRecord> records; // Mang luon sap xep tang dan theo arrival_time
+    SimpleArray<PatientRecord> records;
 
     static bool isBefore(const PatientRecord& a, const PatientRecord& b);
     static void mergeSort(SimpleArray<PatientRecord>& arr, PatientRecord* temp, int left, int right);
@@ -114,32 +109,23 @@ private:
     int findIndexById(const std::string& patientId) const;
 
 public:
-    // Nap danh sach ban ghi tu tang Persistence vao RAM va sap xep O(N log N)
     void buildFromRecords(const SimpleArray<PatientRecord>& inputList);
-
-    // Lay toan bo danh sach hien tai (de tang Persistence luu ra file khi can)
     const SimpleArray<PatientRecord>& getAllRecords() const;
 
-    // A. Tim kiem nhi phan & tra cuu khoang thoi gian [startTime, endTime] (MC2)
-    int lowerBound(long long target) const; // O(log N)
-    int upperBound(long long target) const; // O(log N)
-    SimpleArray<PatientRecord> queryByTimeRange(long long startTime, long long endTime) const; // O(log N + K)
-    int countInRange(long long startTime, long long endTime) const; // O(log N)
-
-    // Ham quet tuyen tinh O(N) - CHI dung de so sanh do hieu nang (Benchmark Muc 5.3)
+    int lowerBound(long long target) const;
+    int upperBound(long long target) const;
+    SimpleArray<PatientRecord> queryByTimeRange(long long startTime, long long endTime) const;
+    int countInRange(long long startTime, long long endTime) const;
     SimpleArray<PatientRecord> queryByTimeRangeNaive(long long startTime, long long endTime) const;
 
-    // B. Loc & thong ke theo 6 chuyen khoa (Cap cuu, Tim mach, Noi tong quat, Nhi, San phu khoa, Da lieu)
     SimpleArray<PatientRecord> filterByDepartment(long long startTime, long long endTime, const std::string& dept) const;
     SimpleArray<DepartmentStats> getDepartmentStats(long long startTime, long long endTime) const;
     SimpleArray<DepartmentStats> getAllDepartmentStats() const;
 
-    // C. Them, cap nhat trang thai, xoa trong RAM (giu nguyen thu tu sap xep)
-    bool addRecord(const PatientRecord& rec); // Tra ve false neu trung patient_id hoac rong
+    bool addRecord(const PatientRecord& rec);
     bool updateStatus(const std::string& patientId, const std::string& newStatus);
     bool removeRecord(const std::string& patientId);
 
-    // D. Thong tin tong quan
     int size() const;
     bool empty() const;
     long long getMinTime() const;
