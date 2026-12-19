@@ -110,17 +110,10 @@ void TimeIndex::mergeSort(SimpleArray<PatientRecord>& arr, PatientRecord* tmp, i
     mergeSort(arr, tmp, l, mid);
     mergeSort(arr, tmp, mid, r);
     int i = l, j = mid, k = l;
-    while (i < mid && j < r) tmp[k++] = isBefore(arr[i], arr[j]) ? arr[i++] : arr[j++];
+    while (i < mid && j < r) tmp[k++] = !isBefore(arr[j], arr[i]) ? arr[i++] : arr[j++];
     while (i < mid) tmp[k++] = arr[i++];
     while (j < r)   tmp[k++] = arr[j++];
     for (int p = l; p < r; ++p) arr[p] = tmp[p];
-}
-
-int TimeIndex::findById(const string& id) const {
-    string up = toUpperId(id);
-    for (int i = 0; i < records.size(); ++i)
-        if (toUpperId(records[i].patient_id) == up) return i;
-    return -1;
 }
 
 string TimeIndex::toUpperId(const string& id) {
@@ -228,17 +221,17 @@ bool TimeIndex::validateRecord(const PatientRecord& r, string& err) {
     return true;
 }
 
+bool TimeIndex::existsById(const string& id) const {
+    string up = toUpperId(id);
+    for (int i = 0; i < records.size(); ++i)
+        if (toUpperId(records[i].patient_id) == up) return true;
+    return false;
+}
+
 bool TimeIndex::existsByCccd(const string& cccd) const {
     for (int i = 0; i < records.size(); ++i)
         if (records[i].cccd == cccd) return true;
     return false;
-}
-
-bool TimeIndex::getStatus(const string& id, string& outStatus) const {
-    int idx = findById(id);
-    if (idx == -1) return false;
-    outStatus = records[idx].status;
-    return true;
 }
 
 void TimeIndex::buildFromRecords(const SimpleArray<PatientRecord>& list) {
@@ -290,31 +283,6 @@ bool TimeIndex::addRecord(const PatientRecord& rec, string& err) {
     records.push_back(item);
     for (int i = records.size() - 1; i > pos; --i) records[i] = records[i - 1];
     records[pos] = item;
-    return true;
-}
-
-bool TimeIndex::updateStatus(const string& id, const string& newStatus, bool& changed, string& err) {
-    changed = false;
-    if (!validateId(id, err)) return false;
-    string normalized;
-    if (!normalizeStatus(newStatus, normalized)) {
-        err = "Trang thai chi nhan: Dang doi, Dang kham, Da kham (hoa/thuong, co/khong dau).";
-        return false;
-    }
-    int idx = findById(id);
-    if (idx == -1) { err = "Khong tim thay ma BN '" + toUpperId(id) + "'."; return false; }
-    string current;
-    if (!normalizeStatus(records[idx].status, current)) current = records[idx].status;
-    records[idx].status = normalized;
-    changed = (current != normalized);
-    return true;
-}
-
-bool TimeIndex::removeRecord(const string& id, string& err) {
-    if (!validateId(id, err)) return false;
-    int idx = findById(id);
-    if (idx == -1) { err = "Khong tim thay ma BN '" + toUpperId(id) + "'."; return false; }
-    records.erase(idx);
     return true;
 }
 
