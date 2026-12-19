@@ -46,8 +46,10 @@ void showStats(const TimeIndex& idx) {
              << " | KhanCap=" << s.critical << " | " << fixed << setprecision(1) << s.percent << "%\n";
         total += s.total; wait += s.waiting; prog += s.in_progress; done += s.completed; crit += s.critical;
     }
+    double totalPct = total * 100.0 / idx.size();
     cout << "TONG CONG: Tong=" << total << " | Doi=" << wait
-         << " | Kham=" << prog << " | Xong=" << done << " | KhanCap=" << crit << " | 100.0%\n";
+         << " | Kham=" << prog << " | Xong=" << done << " | KhanCap=" << crit
+         << " | " << fixed << setprecision(1) << totalPct << "%\n";
 }
 
 bool addPatient(TimeIndex& idx) {
@@ -130,54 +132,6 @@ bool addPatient(TimeIndex& idx) {
     return true;
 }
 
-bool updatePatientStatus(TimeIndex& idx) {
-    cout << "\n--- 3. CAP NHAT TRANG THAI ---\n";
-    if (idx.empty()) { cout << "[THONG BAO] Danh sach rong.\n"; return false; }
-    string id, oldStatus, inputStatus, newStatus, err;
-
-    while (true) {
-        if (!ask("Ma BN (BN/bn + 6 chu so): ", id)) return false;
-        if (!TimeIndex::validateId(id, err)) { retry(err); continue; }
-        id = TimeIndex::toUpperId(id);
-        if (!idx.getStatus(id, oldStatus)) { retry("Khong tim thay ma BN '" + id + "'."); continue; }
-        break;
-    }
-    cout << "Trang thai hien tai cua " << id << ": " << oldStatus << '\n';
-
-    while (true) {
-        if (!ask("Trang thai moi (Dang doi / Dang kham / Da kham, hoa/thuong): ", inputStatus)) return false;
-        if (!TimeIndex::normalizeStatus(inputStatus, newStatus)) {
-            retry("Trang thai chi nhan: Dang doi, Dang kham, Da kham (hoa/thuong, co/khong dau).");
-            continue;
-        }
-        break;
-    }
-
-    bool changed = false;
-    if (!idx.updateStatus(id, newStatus, changed, err)) { cout << "[LOI] " << err << '\n'; return false; }
-    if (!changed) {
-        cout << "[NHAC NHO] Trang thai moi giong trang thai cu (" << oldStatus << ") -> Khong thay doi.\n";
-        return false;
-    }
-    cout << "[OK] Da cap nhat " << id << ": " << oldStatus << " -> " << newStatus << ".\n";
-    return true;
-}
-
-bool removePatient(TimeIndex& idx) {
-    cout << "\n--- 4. XOA BENH NHAN ---\n";
-    if (idx.empty()) { cout << "[THONG BAO] Danh sach rong.\n"; return false; }
-    string id, err;
-    while (true) {
-        if (!ask("Ma BN can xoa (BN/bn + 6 chu so): ", id)) return false;
-        if (!TimeIndex::validateId(id, err)) { retry(err); continue; }
-        id = TimeIndex::toUpperId(id);
-        if (!idx.removeRecord(id, err)) { retry(err); continue; }
-        break;
-    }
-    cout << "[OK] Da xoa " << id << ". Con lai: " << idx.size() << ".\n";
-    return true;
-}
-
 } // namespace
 
 int main() {
@@ -195,13 +149,10 @@ int main() {
     string choice;
     while (true) {
         cout << "\n=== QUAN LY BENH NHAN (" << idx.size() << " ho so" << (dirty ? " - chua luu" : "") << ") ===\n"
-             << "1. Thong ke chuyen khoa\n2. Them benh nhan\n3. Cap nhat trang thai\n"
-             << "4. Xoa benh nhan\n0. Luu va thoat\n";
-        if (!ask("Chon (0-4): ", choice)) break;
+             << "1. Thong ke chuyen khoa\n2. Them benh nhan\n0. Luu va thoat\n";
+        if (!ask("Chon (0-2): ", choice)) break;
         if (choice == "1") showStats(idx);
         else if (choice == "2") { if (addPatient(idx)) dirty = true; }
-        else if (choice == "3") { if (updatePatientStatus(idx)) dirty = true; }
-        else if (choice == "4") { if (removePatient(idx)) dirty = true; }
         else if (choice == "0") {
             if (dirty) {
                 if (CsvStorage::saveToCsv(kCsvFile, idx.getAllRecords()))
@@ -210,7 +161,7 @@ int main() {
                     cout << "[LOI] Khong ghi duoc '" << kCsvFile << "'.\n";
             } else cout << "Tam biet!\n";
             return 0;
-        } else retry("Chi chon 0-4.");
+        } else retry("Chi chon 0-2.");
     }
     if (dirty) CsvStorage::saveToCsv(kCsvFile, idx.getAllRecords());
     return 0;
