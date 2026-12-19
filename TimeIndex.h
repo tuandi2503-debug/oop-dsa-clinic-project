@@ -59,12 +59,6 @@ public:
         data[len++] = x;
     }
 
-    void erase(int idx) {
-        if (idx < 0 || idx >= len) return;
-        for (int i = idx; i + 1 < len; ++i) data[i] = data[i + 1];
-        --len;
-    }
-
     void clear() { len = 0; }
     int size() const { return len; }
     bool empty() const { return len == 0; }
@@ -78,7 +72,6 @@ class TimeIndex {
 
     static bool isBefore(const PatientRecord& a, const PatientRecord& b);
     static void mergeSort(SimpleArray<PatientRecord>& arr, PatientRecord* tmp, int l, int r);
-    int findById(const std::string& id) const;
 
 public:
     static std::string toUpperId(const std::string& id);
@@ -95,17 +88,14 @@ public:
                           std::string& outIso, long long& outTs, std::string& err);
     static bool validateRecord(const PatientRecord& r, std::string& err);
 
-    bool existsById(const std::string& id) const { return findById(id) != -1; }
+    bool existsById(const std::string& id) const;
     bool existsByCccd(const std::string& cccd) const;
-    bool getStatus(const std::string& id, std::string& outStatus) const;
 
     void buildFromRecords(const SimpleArray<PatientRecord>& list);
     const SimpleArray<PatientRecord>& getAllRecords() const { return records; }
     SimpleArray<DepartmentStats> getAllDepartmentStats() const;
 
     bool addRecord(const PatientRecord& rec, std::string& err);
-    bool updateStatus(const std::string& id, const std::string& newStatus, bool& changed, std::string& err);
-    bool removeRecord(const std::string& id, std::string& err);
 
     int size() const { return records.size(); }
     bool empty() const { return records.empty(); }
