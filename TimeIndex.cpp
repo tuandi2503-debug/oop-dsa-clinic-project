@@ -1,7 +1,9 @@
 #include "TimeIndex.h"
 
-#include <fstream>
-#include <sstream>
+#include "CsvLoader.h"
+
+#include <exception>
+#include <vector>
 
 using namespace std;
 
@@ -262,56 +264,27 @@ long long TimeIndex::getMaxTime() const { return records.empty() ? 0 : records[r
 
 // ============================================================================
 // PHAN 3: TANG PERSISTENCE - LOP CsvStorage (CHI DOC VA GHI FILE)
+// Giu nguyen giao dien cu cho ClinicSystem, nhung phan doc/ghi that su do
+// clinic::CsvLoader dam nhiem (ho tro truong co dau ngoac kep & dau phay).
 // ============================================================================
 
 bool CsvStorage::loadFromCsv(const string& filepath, SimpleArray<PatientRecord>& outRecords) {
-    ifstream file(filepath);
-    if (!file.is_open()) return false;
+    std::vector<clinic::ClinicRecord> rows;
+    try {
+        rows = clinic::CsvLoader::loadFromFile(filepath, true);
+    } catch (const std::exception&) {
+        return false;  // khong mo duoc file
+    }
 
     outRecords.clear();
-    string line;
-    if (!getline(file, line)) return true;
-
-    while (getline(file, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (line.empty()) continue;
-
-        stringstream ss(line);
-        PatientRecord rec;
-        string timeStr, triageStr;
-
-        if (!getline(ss, rec.patient_id, ',')) continue;
-        if (!getline(ss, rec.full_name, ','))  continue;
-        if (!getline(ss, rec.cccd, ','))       continue;
-        if (!getline(ss, rec.dob, ','))        continue;
-        if (!getline(ss, rec.address, ','))    continue;
-        if (!getline(ss, timeStr, ','))        continue;
-        if (!getline(ss, triageStr, ','))      continue;
-        if (!getline(ss, rec.department, ',')) continue;
-        if (!getline(ss, rec.status, ','))     continue;
-
-        try {
-            rec.arrival_time = stoll(timeStr);
-            rec.triage_level = stoi(triageStr);
-        } catch (...) {
-            continue;
-        }
-
-        outRecords.push_back(rec);
-    }
+    outRecords.reserve(static_cast<int>(rows.size()));
+    for (const auto& r : rows) outRecords.push_back(r);
     return true;
 }
 
 bool CsvStorage::saveToCsv(const string& filepath, const SimpleArray<PatientRecord>& records) {
-    ofstream out(filepath);
-    if (!out.is_open()) return false;
-
-    out << "patient_id,full_name,cccd,dob,address,arrival_time,triage_level,department,status\n";
-    for (int i = 0; i < records.size(); ++i) {
-        const PatientRecord& r = records[i];
-        out << r.patient_id << "," << r.full_name << "," << r.cccd << ","
-            << r.dob << "," << r.address << "," << r.arrival_time << ","
-            << r.triage_level << "," << r.department << "," << r.status << "\n";
-    }
-    return true;
+    std::vector<clinic::ClinicRecord> rows;
+    rows.reserve(static_cast<std::size_t>(records.size()));
+    for (int i = 0; i < records.size(); ++i) rows.push_back(records[i]);
+    return clinic::CsvLoader::saveToFile(filepath, rows, true);
 }

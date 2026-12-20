@@ -1,10 +1,9 @@
 #include "Patient.h"
 #include <cctype>
-namespace clinic {
-
 // Vì ở file Patient.h, ta đã sử dụng template class CustomHashTable, 
 //nên không cần triển khai lại các phương thức của nó ở đây. 
 //Chỉ cần triển khai các phương thức của class Patient và PatientManager.
+namespace clinic {
 
 Patient::Patient(std::string patientId,
                  std::string fullName,
@@ -113,6 +112,7 @@ bool PatientManager::updatePatient(const std::string& patientId,
                                    const std::string& address) {
     Patient* target = findById(patientId);
     if (!target) return false;
+    if (fullName.empty()) return false;
     if (!isValidCccd(newCccd)) return false;
     const std::string& oldCccd = target->getCccd();
     if (newCccd != oldCccd && !newCccd.empty() && cccdIndex_.contains(newCccd)) {
