@@ -1,7 +1,9 @@
 #include "ClinicSystem.h"
+#include "BenchmarkRunner.h"
 #include "WaitingQueue.h"
 
 #include <cassert>
+#include <cstdlib>
 #include <chrono>
 #include <cstdio>
 #include <ctime>
@@ -9,6 +11,16 @@
 #include <iostream>
 #include <string>
 #include <vector>
+
+// CHECK luôn được đánh giá, kể cả khi build Release (-DNDEBUG), khác với assert().
+#define CHECK(expr)                                                              \
+    do {                                                                         \
+        if (!(expr)) {                                                           \
+            std::cerr << "[CHECK FAILED] " #expr " (" << __FILE__ << ":"         \
+                      << __LINE__ << ")\n";                                      \
+            std::abort();                                                        \
+        }                                                                        \
+    } while (0)
 
 using namespace std;
 
@@ -143,75 +155,75 @@ void runIntegrationTest() {
     string err;
 
     // 1. Tiếp nhận 3 bệnh nhân mới
-    PatientRecord p1{"TEST01", "Nguyễn Văn An", "079001000001", "1990-01-01", "Q1", 1793500100LL, 4, "Tim mạch", ""};
-    PatientRecord p2{"TEST02", "Trần Thị Bình", "079001000002", "1995-05-05", "Q3", 1793500200LL, 3, "Răng Hàm Mặt", ""};
-    PatientRecord p3{"TEST03", "Lê Hoàng Cường", "079001000003", "2000-10-10", "Q5", 1793500300LL, 2, "Tai Mũi Họng", ""};
+    PatientRecord p1{"BN900001", "Nguyễn Văn An", "079001000001", "1990-01-01", "Q1", 1793500100LL, 4, "Tim mạch", ""};
+    PatientRecord p2{"BN900002", "Trần Thị Bình", "079001000002", "1995-05-05", "Q3", 1793500200LL, 3, "Răng Hàm Mặt", ""};
+    PatientRecord p3{"BN900003", "Lê Hoàng Cường", "079001000003", "2000-10-10", "Q5", 1793500300LL, 2, "Tai Mũi Họng", ""};
 
-    assert(sys.registerNewPatient(p1, err, false));
-    assert(sys.registerNewPatient(p2, err, false));
-    assert(sys.registerNewPatient(p3, err, false));
+    CHECK(sys.registerNewPatient(p1, err, false));
+    CHECK(sys.registerNewPatient(p2, err, false));
+    CHECK(sys.registerNewPatient(p3, err, false));
 
     // Chặn trùng ID và trùng CCCD
-    assert(!sys.registerNewPatient(p1, err, false));
-    PatientRecord dupCccd{"TEST99", "Trùng CCCD", "079001000002", "2001-01-01", "Q1", 1793500400LL, 5, "Nhi", ""};
-    assert(!sys.registerNewPatient(dupCccd, err, false));
+    CHECK(!sys.registerNewPatient(p1, err, false));
+    PatientRecord dupCccd{"BN900099", "Trùng CCCD", "079001000002", "2001-01-01", "Q1", 1793500400LL, 5, "Nhi", ""};
+    CHECK(!sys.registerNewPatient(dupCccd, err, false));
 
     // Tra cứu O(1) qua PatientManager (ID & CCCD)
-    assert(sys.findPatientById("TEST02") != nullptr);
-    assert(sys.findPatientByCccd("079001000003") != nullptr);
-    assert(sys.findPatientByCccd("079001000003")->getPatientId() == "TEST03");
+    CHECK(sys.findPatientById("BN900002") != nullptr);
+    CHECK(sys.findPatientByCccd("079001000003") != nullptr);
+    CHECK(sys.findPatientByCccd("079001000003")->getPatientId() == "BN900003");
 
     // Kiểm tra thứ tự ưu tiên: TEST03 (triage 2) đứng đầu
     auto topList = sys.getTopWaiting(3);
-    assert(topList.size() == 3 && topList[0].patient_id == "TEST03");
+    CHECK(topList.size() == 3 && topList[0].patient_id == "BN900003");
 
     // 2. Cập nhật triage đột xuất cho TEST01 (4 -> 1) => lên đầu hàng đợi
-    assert(sys.updateWaitingTriage("TEST01", 1, err, false));
+    CHECK(sys.updateWaitingTriage("BN900001", 1, err, false));
     topList = sys.getTopWaiting(1);
-    assert(topList[0].patient_id == "TEST01" && topList[0].triage_level == 1);
+    CHECK(topList[0].patient_id == "BN900001" && topList[0].triage_level == 1);
 
     // Hoàn tác (Undo) => TEST01 trở về mức 4, TEST03 quay lại đứng đầu
     UndoRecord undone;
-    assert(sys.undoLastTriageUpdate(undone, err, false));
-    assert(undone.patientId == "TEST01" && undone.oldTriage == 4);
-    assert(sys.getTopWaiting(1)[0].patient_id == "TEST03");
+    CHECK(sys.undoLastTriageUpdate(undone, err, false));
+    CHECK(undone.patientId == "BN900001" && undone.oldTriage == 4);
+    CHECK(sys.getTopWaiting(1)[0].patient_id == "BN900003");
 
     // 3. Điều phối TEST03 từ hàng đợi tiếp nhận -> khoa Tai Mũi Họng
     QueueEntry dispatched;
     DepartmentId deptId;
-    assert(sys.dispatchNextFromReception(dispatched, deptId, err));
-    assert(dispatched.patientId == "TEST03" && deptId == DepartmentId::ENT);
-    assert(sys.receptionQueue().size() == 2);
-    assert(sys.departmentManager().departmentWaitingCount(DepartmentId::ENT) == 1);
-    assert(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 1);
+    CHECK(sys.dispatchNextFromReception(dispatched, deptId, err));
+    CHECK(dispatched.patientId == "BN900003" && deptId == DepartmentId::ENT);
+    CHECK(sys.receptionQueue().size() == 2);
+    CHECK(sys.departmentManager().departmentWaitingCount(DepartmentId::ENT) == 1);
+    CHECK(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 1);
 
     // 4. Bắt đầu khám tại khoa Tai Mũi Họng (Đang đợi -> Đang khám)
     string examId;
-    assert(sys.startNextExamInDepartment(DepartmentId::ENT, examId, err, false));
-    assert(examId == "TEST03");
-    assert(sys.visitTracker().statusOf("TEST03") == clinic::VisitStatus::InExam);
-    assert(sys.departmentManager().departmentWaitingCount(DepartmentId::ENT) == 0);
-    assert(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 1);
+    CHECK(sys.startNextExamInDepartment(DepartmentId::ENT, examId, err, false));
+    CHECK(examId == "BN900003");
+    CHECK(sys.visitTracker().statusOf("BN900003") == clinic::VisitStatus::InExam);
+    CHECK(sys.departmentManager().departmentWaitingCount(DepartmentId::ENT) == 0);
+    CHECK(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 1);
 
     // 5. Hoàn tất khám (Đang khám -> Đã khám, giảm tải khoa, ghi vào recentCompleted)
-    assert(sys.finishExamination("TEST03", err, false));
-    assert(sys.visitTracker().statusOf("TEST03") == clinic::VisitStatus::Done);
-    assert(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 0);
-    assert(sys.visitTracker().recentCompleted(5).size() == 1);
-    assert(sys.visitTracker().recentCompleted(5)[0].patientId() == "TEST03");
+    CHECK(sys.finishExamination("BN900003", err, false));
+    CHECK(sys.visitTracker().statusOf("BN900003") == clinic::VisitStatus::Done);
+    CHECK(sys.departmentManager().departmentLoad(DepartmentId::ENT) == 0);
+    CHECK(sys.visitTracker().recentCompleted(5).size() == 1);
+    CHECK(sys.visitTracker().recentCompleted(5)[0].patientId() == "BN900003");
 
     // 6. Kiểm tra TimeIndex phản ánh đúng trạng thái mới
     PatientRecord rec3;
-    assert(sys.getPatientRecord("TEST03", rec3) && rec3.status == "Đã khám");
+    CHECK(sys.getPatientRecord("BN900003", rec3) && rec3.status == "Đã khám");
 
     // 7. Lưu và nạp lại CSV tạm
-    assert(sys.saveToCsv("integration_test_tmp.csv"));
+    CHECK(sys.saveToCsv("integration_test_tmp.csv"));
     ClinicSystem reloaded;
-    assert(reloaded.loadFromCsv("integration_test_tmp.csv", err));
-    assert(reloaded.patientManager().size() == 3);
-    assert(reloaded.visitTracker().count(clinic::VisitStatus::Done) == 1);
-    assert(reloaded.visitTracker().count(clinic::VisitStatus::Waiting) == 2);
-    assert(reloaded.receptionQueue().size() == 2);
+    CHECK(reloaded.loadFromCsv("integration_test_tmp.csv", err));
+    CHECK(reloaded.patientManager().size() == 3);
+    CHECK(reloaded.visitTracker().count(clinic::VisitStatus::Done) == 1);
+    CHECK(reloaded.visitTracker().count(clinic::VisitStatus::Waiting) == 2);
+    CHECK(reloaded.receptionQueue().size() == 2);
     remove("integration_test_tmp.csv");
 
     cout << "[PASS] Toàn bộ kiểm thử tích hợp 6 module đạt 100%!\n";
@@ -277,7 +289,7 @@ void runMultiModuleBenchmark() {
         }
         auto n1 = chrono::high_resolution_clock::now();
         double naiveUs = chrono::duration<double, micro>(n1 - n0).count() / numRangeQueries;
-        assert(fastSum == naiveSum);
+        CHECK(fastSum == naiveSum);
 
         // 2. PatientManager: HashTable O(1)
         clinic::PatientManager pm;
@@ -297,7 +309,7 @@ void runMultiModuleBenchmark() {
         }
         auto l1 = chrono::high_resolution_clock::now();
         double hashLookupUs = chrono::duration<double, micro>(l1 - l0).count() / numLookups;
-        assert(hashHits == numLookups);
+        CHECK(hashHits == numLookups);
 
         // 3. WaitingQueue (Floyd buildHeap O(N)) vs IndexedQueue (N push O(N log N))
         WaitingQueue wq;
@@ -356,7 +368,8 @@ int main() {
         cout << "11. Lọc bệnh nhân theo chuyên khoa trong N giờ đầu\n";
         cout << "12. Chuyển file CSV (demo 100 / 10k / 100k)\n";
         cout << "13. Chạy kiểm thử tích hợp toàn hệ thống (Integration Test)\n";
-        cout << "14. Chạy Benchmark đa module (10,000 vs 100,000 bản ghi)\n";
+        cout << "14. Benchmark trên file CSV thật (BenchmarkRunner: 10k vs 100k)\n";
+        cout << "15. Benchmark cấu trúc dữ liệu trên dữ liệu sinh tự động (10k vs 100k)\n";
         cout << " 0. Thoát\n";
         cout << "Chọn chức năng: ";
 
@@ -549,6 +562,8 @@ int main() {
         } else if (chon == 13) {
             runIntegrationTest();
         } else if (chon == 14) {
+            clinic::BenchmarkRunner::runComparativeBenchmark("patients_10k.csv", "patients_100k.csv");
+        } else if (chon == 15) {
             runMultiModuleBenchmark();
         }
     }

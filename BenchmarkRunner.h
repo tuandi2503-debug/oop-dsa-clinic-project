@@ -2,25 +2,30 @@
 #define CLINIC_BENCHMARK_RUNNER_H
 
 #include "Record.h"
+#include <cstddef>
 #include <string>
 #include <vector>
 
 namespace clinic {
 
 struct BenchmarkResult {
-    size_t recordCount;
-    double csvLoadMs;
-    double hashInsertMs;
-    double hashLookupMs;
-    double heapPushMs;
-    double heapPopMs;
-    double indexedUpdateMs;
-    double timeRangeQueryMs;
+    std::size_t recordCount;
+    double csvLoadMs;        // CsvLoader::loadFromFile
+    double csvSaveMs;        // CsvLoader::saveToFile
+    double hashInsertMs;     // PatientManager::addPatient (2 bang bam: ma BN + CCCD)
+    double hashLookupMs;     // so luot tra cuu CO DINH, khong phu thuoc N
+    double heapPushMs;       // WaitingQueue::push tung phan tu
+    double heapPopMs;        // WaitingQueue::pop toi khi rong
+    double indexedBuildMs;   // IndexedQueue::push tung phan tu
+    double indexedUpdateMs;  // so luot updateTriage CO DINH, khong phu thuoc N
+    double timeIndexBuildMs; // TimeIndex::buildFromRecords (MergeSort)
+    double timeRangeQueryMs; // so truy van countInRange CO DINH, khong phu thuoc N
 };
 
 class BenchmarkRunner {
 public:
-    // Chạy đo hiệu năng trên một tập file CSV cụ thể (VD: patients_10k.csv)
+    // Chạy đo hiệu năng trên một file CSV cụ thể (VD: patients_10k.csv).
+    // Ném std::runtime_error nếu không mở được file.
     static BenchmarkResult runOnFile(const std::string& filePath);
 
     // Chạy so sánh đối chiếu giữa 2 mốc quy mô (10k vs 100k)

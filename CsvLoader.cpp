@@ -23,13 +23,13 @@ std::vector<ClinicRecord> CsvLoader::loadFromFile(const std::string& filePath, b
 
     while (std::getline(file, line)) {
         ++lineNumber;
-        if (line.empty()) {
-            continue;
-        }
 
         // Loại bỏ ký tự '\r' nếu file được tạo trên Windows (CRLF)
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
+        }
+        if (line.empty()) {
+            continue;
         }
 
         std::vector<std::string> cols = parseCsvLine(line);
