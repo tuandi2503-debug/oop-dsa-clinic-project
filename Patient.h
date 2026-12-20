@@ -118,6 +118,10 @@ private:
 };
 
 // Lưu 5 thông tin định danh của bệnh nhân.
+// Invariant:
+// - patient_id khong rong, bat dau bang "BN" va chi gom chu so phia sau.
+// - cccd hoac rong "" (benh nhi), hoac dung 12 chu so.
+// - full_name khong rong.
 class Patient {
 public:
     Patient() = default;
@@ -149,6 +153,12 @@ private:
 };
 
 // Quản lý danh sách bệnh nhân và tra cứu nhanh O(1) theo cả patient_id và cccd.
+// Invariant:
+// - patients_ la chu so huu duy nhat (Single Source of Truth) cua moi Patient.
+// - Moi Patient* trong idIndex_ va cccdIndex_ luon tro toi mot phan tu ton tai trong patients_ (khong dangling).
+// - Khong ton tai 2 benh nhan trung patient_id; khong ton tai 2 benh nhan trung cccd (neu cccd != "").
+// - idIndex_.size() == patients_.size().
+
 class PatientManager {
 public:
     PatientManager() = default;

@@ -1,25 +1,17 @@
-#ifndef CLINIC_SYSTEM_CLOCK_H
-#define CLINIC_SYSTEM_CLOCK_H
-
-// Tầng: Infrastructure (Adapter cho đồng hồ hệ thống).
-// Cài đặt bản thật của clinic::IClock dựa trên std::chrono::system_clock.
-
+#pragma once
 #include "VisitStatus.h"
-
 #include <chrono>
 
 namespace clinic {
 
-class SystemClock final : public IClock {
+class SystemClock : public IClock {
 public:
-    Timestamp now() const override {
-        const auto current = std::chrono::system_clock::now().time_since_epoch();
-        return static_cast<Timestamp>(
-            std::chrono::duration_cast<std::chrono::seconds>(current).count()
-        );
+    long long now() const override {
+        auto currentTime = std::chrono::system_clock::now();
+        return std::chrono::duration_cast<std::chrono::seconds>(
+                   currentTime.time_since_epoch())
+            .count();
     }
 };
 
 } // namespace clinic
-
-#endif // CLINIC_SYSTEM_CLOCK_H
