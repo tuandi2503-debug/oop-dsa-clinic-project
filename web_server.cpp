@@ -208,7 +208,7 @@ int main() {
         res.set_content(os.str(), "application/json; charset=utf-8");
     });
 
-    // 13. Danh sách ca vừa khám xong gần đây (đã sửa recentCompleted(limit) và patientId())
+    // 13. Danh sách ca vừa khám xong gần đây
     svr.Get("/api/recent-completed", [&](const httplib::Request& req, httplib::Response& res) {
         size_t limit = req.has_param("limit")
             ? static_cast<size_t>(stoi(req.get_param_value("limit")))
@@ -232,6 +232,70 @@ int main() {
         res.set_content(ok ? ("{\"ok\":true,\"file\":\"" + escJson(saved) + "\"}")
                            : "{\"ok\":false,\"error\":\"Không thể lưu file CSV\"}",
                         "application/json; charset=utf-8");
+    });
+
+    // 15. Chuyển file CSV (100 / 10k / 100k)
+    svr.Post("/api/load", [&](const httplib::Request& req, httplib::Response& res) {
+        string file = req.has_param("file") ? req.get_param_value("file") : "patients_10k.csv";
+        string e;
+        bool ok = sys.loadFromCsv(file, e);
+        res.set_content(ok ? ("{\"ok\":true,\"file\":\"" + escJson(file) + "\"}")
+                           : ("{\"ok\":false,\"error\":\"" + escJson(e) + "\"}"),
+                        "application/json; charset=utf-8");
+    });
+
+    // 16. Thống kê 8 chuyên khoa từ TimeIndex
+    svr.Get("/api/time-stats", [&](const httplib::Request&, httplib::Response& res) {
+        auto stats = sys.timeIndex().getAllDepartmentStats();
+        ostringstream os;
+        os << "[";
+        for (int i = 0; i < stats.size(); ++i) {
+            if (i) os << ",";
+            const auto& s = stats[i];
+            os << "{"
+               << "\"department\":\"" << escJson(s.department) << "\","
+               << "\"total\":" << s.total << ","
+               << "\"waiting\":" << s.waiting << ","
+               << "\"inProgress\":" << s.in_progress << ","
+               << "\"completed\":" << s.completed << ","
+               << "\"critical\":" << s.critical << ","
+               << "\"percent\":" << s.percent
+               << "}";
+        }
+        os << "]";
+        res.set_content(os.str(), "application/json; charset=utf-8");
+    });
+
+    // 17. Tra cứu bệnh nhân trong N giờ đầu & lọc theo chuyên khoa
+    svr.Get("/api/time-filter", [&](const httplib::Request& req, httplib::Response& res) {
+        int hours = req.has_param("hours") ? stoi(req.get_param_value("hours")) : 24;
+        string dept = req.has_param("dept") ? req.get_param_value("dept") : "";
+        int limit = req.has_param("limit") ? stoi(req.get_param_value("limit")) : 30;
+        if (sys.timeIndex().empty()) {
+            res.set_content("[]", "application/json; charset=utf-8");
+            return;
+        }
+        long long start = sys.timeIndex().getMinTime();
+        long long end = start + static_cast<long long>(hours) * 3600;
+        auto ds = dept.empty()
+            ? sys.timeIndex().queryByTimeRange(start, end)
+            : sys.timeIndex().filterByDepartment(start, end, dept);
+        int n = (ds.size() < limit) ? ds.size() : limit;
+        ostringstream os;
+        os << "[";
+        for (int i = 0; i < n; ++i) {
+            if (i) os << ",";
+            const auto& p = ds[i];
+            os << "{"
+               << "\"id\":\"" << escJson(p.patient_id) << "\","
+               << "\"name\":\"" << escJson(p.full_name) << "\","
+               << "\"triage\":" << p.triage_level << ","
+               << "\"department\":\"" << escJson(p.department) << "\","
+               << "\"status\":\"" << escJson(p.status) << "\""
+               << "}";
+        }
+        os << "]";
+        res.set_content(os.str(), "application/json; charset=utf-8");
     });
 
     cout << "Clinic Web UI dang chay tai: http://localhost:8080\n";

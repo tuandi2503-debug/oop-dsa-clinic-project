@@ -51,7 +51,7 @@ void TimeIndex::mergeSort(SimpleArray<PatientRecord>& arr, PatientRecord* temp, 
 
     int i = left, j = mid, k = left;
     while (i < mid && j < right) {
-        if (!isBefore(arr[i], arr[j])) temp[k++] = arr[i++];
+        if (isBefore(arr[i], arr[j])) temp[k++] = arr[i++];
         else                          temp[k++] = arr[j++];
     }
     while (i < mid)   temp[k++] = arr[i++];
