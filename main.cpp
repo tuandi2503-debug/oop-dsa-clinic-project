@@ -9,6 +9,7 @@
 #include <ctime>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -357,7 +358,7 @@ int main() {
         cout << "\n=========================== MENU CHÍNH ===========================\n";
         cout << " 1. Tra cứu hồ sơ bệnh nhân theo Mã BN / CCCD (HashTable O(1))\n";
         cout << " 2. Tiếp nhận bệnh nhân mới (đồng bộ toàn hệ thống + lưu CSV)\n";
-        cout << " 3. Xem Top bệnh nhân ưu tiên trong hàng đợi tiếp nhận (WaitingQueue)\n";
+        cout << " 3. Xem Top bệnh nhân ưu tiên trong hàng đợi tiếp nhận\n";
         cout << " 4. Cập nhật mức triage đột xuất (IndexedQueue O(log N))\n";
         cout << " 5. Hoàn tác (Undo) cập nhật triage gần nhất\n";
         cout << " 6. Điều phối bệnh nhân ưu tiên nhất sang chuyên khoa\n";
@@ -436,7 +437,7 @@ int main() {
             if (topList.empty()) {
                 cout << "Hàng đợi tiếp nhận hiện đang trống.\n";
             } else {
-                cout << "\n--- TOP " << topList.size() << " BỆNH NHÂN ƯU TIÊN CAO NHẤT (WaitingQueue) ---\n";
+                cout << "\n--- TOP " << topList.size() << " BỆNH NHÂN ƯU TIÊN CAO NHẤT ---\n";
                 cout << padRightUtf8("STT", 5)
                      << padRightUtf8("Mã BN", 12)
                      << padRightUtf8("Họ tên", 24)
@@ -518,14 +519,23 @@ int main() {
             }
         } else if (chon == 10) {
             printDepartmentStatsTable(sys.timeIndex().getAllDepartmentStats());
-            int gio = 0;
-            cout << "\nNhập số giờ đầu tiên muốn xem chi tiết (nhập 0 để bỏ qua): ";
-            cin >> gio;
-            cin.ignore();
-            if (gio > 0 && !sys.timeIndex().empty()) {
-                long long start = sys.timeIndex().getMinTime();
-                long long end = start + static_cast<long long>(gio) * 3600;
-                printPatientTable(sys.timeIndex().queryByTimeRange(start, end), 10);
+            cout << "\nNhập khoảng giờ muốn xem (2 số nguyên dương cách nhau dấu cách, VD: 2 5, Enter để bỏ qua): ";
+            string line;
+            getline(cin, line);
+
+            if (line.find_first_not_of(" \t\r\n") != string::npos && !sys.timeIndex().empty()) {
+                istringstream iss(line);
+                long long tuGio = 0, denGio = 0;
+                string extra;
+
+                if (!(iss >> tuGio >> denGio) || (iss >> extra) || tuGio < 1 || denGio < tuGio) {
+                    cout << "[Lỗi] Vui lòng nhập đúng 2 số nguyên dương cách nhau dấu cách (số sau >= số trước).\n";
+                } else {
+                    long long minT = sys.timeIndex().getMinTime();
+                    long long start = minT + tuGio * 3600LL;
+                    long long end = minT + denGio * 3600LL;
+                    printPatientTable(sys.timeIndex().queryByTimeRange(start, end), 10);
+                }
             }
         } else if (chon == 11) {
             int gio = 24;
