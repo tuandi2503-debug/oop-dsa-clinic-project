@@ -1,5 +1,7 @@
 #include "ClinicSystem.h"
+#include "WaitingQueue.h"
 
+#include <algorithm>
 #include <exception>
 #include <utility>
 
@@ -239,20 +241,38 @@ std::vector<PatientRecord> ClinicSystem::getTopWaiting(std::size_t limit) const 
     std::vector<PatientRecord> result;
     if (limit == 0 || receptionQueue_.empty()) return result;
 
-    std::vector<QueueEntry> entries(limit);
-    const std::size_t count = receptionQueue_.copySorted(entries.data(), limit);
+    // Dựng Min-Heap bằng thuật toán Floyd O(N) rồi chỉ rút top k: O(N + k log N)
+    // (thay cho copySorted dùng std::sort O(N log N))
+    const std::size_t n = receptionQueue_.size();
+    std::vector<WaitingEntry> wEntries;
+    wEntries.reserve(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        const QueueEntry& qe = receptionQueue_.at(i);
+        WaitingEntry we;
+        we.patient_id = qe.patientId;
+        we.triage_level = qe.triageLevel;
+        we.arrival_time = qe.arrivalTime;
+        we.sequence = static_cast<uint64_t>(qe.seq);
+        wEntries.push_back(std::move(we));
+    }
+
+    WaitingQueue wq(n);
+    wq.buildHeap(wEntries, true); // giữ nguyên seq gốc để đảm bảo đúng thứ tự FIFO
+    // Rút trực tiếp bằng extractMin() trên wq tạm (tránh copy heap thêm 1 lần như getTopK)
+    const std::size_t count = std::min(limit, wq.size());
     result.reserve(count);
 
     for (std::size_t i = 0; i < count; ++i) {
+        const WaitingEntry entry = wq.extractMin();
         PatientRecord rec;
-        if (getPatientRecord(entries[i].patientId, rec)) {
-            rec.triage_level = entries[i].triageLevel;
+        if (getPatientRecord(entry.patient_id, rec)) {
+            rec.triage_level = entry.triage_level;
             result.push_back(std::move(rec));
         } else {
             PatientRecord fallback;
-            fallback.patient_id = entries[i].patientId;
-            fallback.triage_level = entries[i].triageLevel;
-            fallback.arrival_time = entries[i].arrivalTime;
+            fallback.patient_id = entry.patient_id;
+            fallback.triage_level = entry.triage_level;
+            fallback.arrival_time = entry.arrival_time;
             fallback.status = clinic::toLabel(clinic::VisitStatus::Waiting);
             result.push_back(std::move(fallback));
         }

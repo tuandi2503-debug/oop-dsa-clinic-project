@@ -357,7 +357,7 @@ int main() {
         cout << "\n=========================== MENU CHÍNH ===========================\n";
         cout << " 1. Tra cứu hồ sơ bệnh nhân theo Mã BN / CCCD (HashTable O(1))\n";
         cout << " 2. Tiếp nhận bệnh nhân mới (đồng bộ toàn hệ thống + lưu CSV)\n";
-        cout << " 3. Xem Top bệnh nhân ưu tiên trong hàng đợi tiếp nhận\n";
+        cout << " 3. Xem Top bệnh nhân ưu tiên trong hàng đợi tiếp nhận (WaitingQueue)\n";
         cout << " 4. Cập nhật mức triage đột xuất (IndexedQueue O(log N))\n";
         cout << " 5. Hoàn tác (Undo) cập nhật triage gần nhất\n";
         cout << " 6. Điều phối bệnh nhân ưu tiên nhất sang chuyên khoa\n";
@@ -436,7 +436,7 @@ int main() {
             if (topList.empty()) {
                 cout << "Hàng đợi tiếp nhận hiện đang trống.\n";
             } else {
-                cout << "\n--- TOP " << topList.size() << " BỆNH NHÂN ƯU TIÊN CAO NHẤT ---\n";
+                cout << "\n--- TOP " << topList.size() << " BỆNH NHÂN ƯU TIÊN CAO NHẤT (WaitingQueue) ---\n";
                 cout << padRightUtf8("STT", 5)
                      << padRightUtf8("Mã BN", 12)
                      << padRightUtf8("Họ tên", 24)

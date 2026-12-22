@@ -183,7 +183,7 @@ WaitingEntry WaitingQueue::extractMin()
     return result;
 }
 
-void WaitingQueue::buildHeap(const std::vector<WaitingEntry> &entries)
+void WaitingQueue::buildHeap(const std::vector<WaitingEntry> &entries, bool preserve_sequence)
 {
     heap_.clear();
     heap_.reserve(entries.size());
@@ -193,7 +193,17 @@ void WaitingQueue::buildHeap(const std::vector<WaitingEntry> &entries)
     {
         WaitingEntry item = entry;
         item.triage_level = normalizeTriageLevel(item.triage_level);
-        item.sequence = next_sequence_++;
+        if (preserve_sequence)
+        {
+            if (item.sequence >= next_sequence_)
+            {
+                next_sequence_ = (item.sequence < UINT64_MAX) ? (item.sequence + 1) : UINT64_MAX;
+            }
+        }
+        else
+        {
+            item.sequence = next_sequence_++;
+        }
         heap_.push_back(std::move(item));
     }
 

@@ -31,7 +31,8 @@ public:
     WaitingEntry extractMin();
 
     // Xây dựng heap hàng loạt bằng thuật toán Floyd O(n) — tối ưu khi đọc 10k/100k dòng CSV
-    void buildHeap(const std::vector<WaitingEntry> &entries);
+    // preserve_sequence = true: giữ nguyên sequence có sẵn (đồng bộ thứ tự FIFO từ IndexedQueue)
+    void buildHeap(const std::vector<WaitingEntry> &entries, bool preserve_sequence = false);
 
     // Quản lý trạng thái & bộ nhớ
     bool isEmpty() const;
