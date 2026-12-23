@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Phòng Khám - OOP & DSA</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="actions">
+      <select id="csvSelect" class="btn secondary">
+        <option value="patients_demo_100.csv">patients_demo_100.csv</option>
+        <option value="patients_10k.csv" selected>patients_10k.csv</option>
+        <option value="patients_100k.csv">patients_100k.csv</option>
+      </select>
+      <button id="btnLoadCsv" class="btn secondary">Nạp CSV</button>
+      <button id="btnRefresh" class="btn secondary">Làm mới dữ liệu</button>
+    </div>
+    <div>
+      <h1>Hệ Thống Quản Lý Phòng Khám</h1>
+      <p class="subtitle">C++ Backend (ClinicSystem) &bull; Local Web UI</p>
+    </div>
+    <button id="btnRefresh" class="btn secondary">Làm mới dữ liệu</button>
+  </header>
+
+  <main class="container">
+    <!-- Thanh KPI -->
+    <section class="kpi-grid">
+      <div class="kpi-card"><span>Tổng hồ sơ</span><strong id="kpiTotal">0</strong></div>
+      <div class="kpi-card waiting"><span>Đang đợi</span><strong id="kpiWaiting">0</strong></div>
+      <div class="kpi-card exam"><span>Đang khám</span><strong id="kpiInExam">0</strong></div>
+      <div class="kpi-card done"><span>Đã khám</span><strong id="kpiDone">0</strong></div>
+      <div class="kpi-card"><span>Hàng đợi tiếp nhận</span><strong id="kpiQueue">0</strong></div>
+      <div class="kpi-card"><span>Undo khả dụng</span><strong id="kpiUndo">0</strong></div>
+    </section>
+
+    <div class="two-col">
+      <!-- Cột trái: Hàng đợi ưu tiên -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Top Hàng Đợi Ưu Tiên</h2>
+          <select id="waitingLimit" class="btn secondary">
+      <option value="10">Top 10</option>
+      <option value="15" selected>Top 15</option>
+      <option value="30">Top 30</option>
+      <option value="50">Top 50</option>
+    </select>
+          <div class="actions">
+            <button id="btnUndo" class="btn secondary">Undo Triage</button>
+            <button id="btnDispatch" class="btn primary">Điều phối tiếp theo</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã BN</th>
+                <th>Họ tên</th>
+                <th>Mức ưu tiên</th>
+                <th>Chuyên khoa</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="waitingBody">
+              <tr><td colspan="5" class="muted">Đang tải...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Cột phải: Tra cứu & Đổi Triage -->
+      <div class="stack">
+        <section class="panel">
+          <h2>Tra Cứu Nhanh O(1)</h2>
+          <form id="searchForm" class="form-row">
+            <select id="searchMode">
+              <option value="id">Mã BN</option>
+              <option value="cccd">CCCD</option>
+            </select>
+            <input id="searchQuery" type="text" placeholder="Nhập mã BN hoặc CCCD..." required />
+            <button type="submit" class="btn primary">Tìm</button>
+          </form>
+          <div id="searchResult" class="result-box muted">Chưa có kết quả tra cứu.</div>
+        </section>
+        <section class="panel">
+          <h2>Tiếp Nhận Bệnh Nhân Mới</h2>
+          <form id="addPatientForm" class="form-col">
+            <div class="form-row">
+      <input id="newDob" type="text" placeholder="Ngày sinh (YYYY-MM-DD)" />
+      <input id="newAddress" type="text" placeholder="Địa chỉ" />
+    </div>
+            <div class="form-row">
+              <input id="newId" type="text" placeholder="Mã BN (VD: BN9999)" required />
+              <input id="newCccd" type="text" placeholder="CCCD (12 số)" required />
+            </div>
+            <input id="newName" type="text" placeholder="Họ và tên bệnh nhân" required />
+            <div class="form-row">
+              <select id="newDept">
+                <option value="Cấp cứu">Cấp cứu</option>
+                <option value="Tim mạch">Tim mạch</option>
+                <option value="Nội tổng quát">Nội tổng quát</option>
+                <option value="Nhi">Nhi</option>
+                <option value="Sản phụ khoa">Sản phụ khoa</option>
+                <option value="Da liễu">Da liễu</option>
+                <option value="Răng Hàm Mặt">Răng Hàm Mặt</option>
+                <option value="Tai Mũi Họng">Tai Mũi Họng</option>
+              </select>
+              <select id="newTriage">
+                <option value="1">1 - Cấp cứu</option>
+                <option value="2">2 - Rất khẩn</option>
+                <option value="3" selected>3 - Khẩn</option>
+                <option value="4">4 - Thường</option>
+                <option value="5">5 - Thấp</option>
+              </select>
+            </div>
+            <button type="submit" class="btn primary">Thêm bệnh nhân</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2>Khám & Lưu Trữ</h2>
+          <form id="finishExamForm" class="form-row" style="margin-bottom:8px;">
+            <input id="finishId" type="text" placeholder="Mã BN cần hoàn tất khám..." required />
+            <button type="submit" class="btn primary">Hoàn tất khám</button>
+          </form>
+          <div class="actions">
+            <button id="btnSaveCsv" type="button" class="btn secondary">Lưu ra CSV</button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Đổi Mức Ưu Tiên Đột Xuất (Triage)</h2>
+          <form id="triageForm" class="form-row">
+            <input id="triageId" type="text" placeholder="Mã BN (VD: BN0001)" required />
+            <select id="triageLevel">
+              <option value="1">1 - Cấp cứu</option>
+              <option value="2">2 - Rất khẩn</option>
+              <option value="3">3 - Khẩn</option>
+              <option value="4">4 - Thường</option>
+              <option value="5">5 - Thấp</option>
+            </select>
+            <button type="submit" class="btn warning">Cập nhật</button>
+          </form>
+          <div id="toast" class="toast hidden"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Tải 8 chuyên khoa -->
+    <section class="panel">
+      <h2>Tải 8 Chuyên Khoa</h2>
+      <div id="deptGrid" class="dept-grid"></div>
+    </section>
+    <!-- Ca khám xong gần đây -->
+    <section class="panel">
+      <h2>Các Ca Vừa Khám Xong Gần Nhất</h2>
+      <div id="recentCompletedBox" class="result-box muted">Chưa có ca nào vừa hoàn tất trong phiên này.</div>
+    </section>
+
+    <!-- Thống kê TimeIndex & Lọc theo N giờ đầu -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Thống Kê Chuyên Khoa & Lọc Theo Thời Gian (TimeIndex)</h2>
+        <form id="timeFilterForm" class="form-row">
+          <input id="filterHours" type="number" min="1" value="24" style="max-width:90px;" />
+          <select id="filterDept">
+            <option value="">Tất cả chuyên khoa</option>
+            <option value="Cấp cứu">Cấp cứu</option>
+            <option value="Tim mạch">Tim mạch</option>
+            <option value="Nội tổng quát">Nội tổng quát</option>
+            <option value="Nhi">Nhi</option>
+            <option value="Sản phụ khoa">Sản phụ khoa</option>
+            <option value="Da liễu">Da liễu</option>
+            <option value="Răng Hàm Mặt">Răng Hàm Mặt</option>
+            <option value="Tai Mũi Họng">Tai Mũi Họng</option>
+          </select>
+          <button type="submit" class="btn primary">Lọc N giờ đầu</button>
+        </form>
+      </div>
+      <div class="table-wrap" style="margin-bottom:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Chuyên khoa</th><th>Tổng</th><th>Đang đợi</th><th>Đang khám</th><th>Đã khám</th><th>Khẩn (1-2)</th><th>Tỷ lệ</th>
+            </tr>
+          </thead>
+          <tbody id="timeStatsBody"></tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã BN</th><th>Họ tên</th><th>Mức ưu tiên</th><th>Chuyên khoa</th><th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="timeFilterBody">
+            <tr><td colspan="5" class="muted">Chọn số giờ và bấm "Lọc N giờ đầu".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
